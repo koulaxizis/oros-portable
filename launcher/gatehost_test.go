@@ -185,3 +185,50 @@ func TestGateHostOnUSBIsTheLockRuleOnly(t *testing.T) {
 		t.Fatal("no background orOS on USB")
 	}
 }
+
+// Reminders with orOS closed (NOTIF-OS wave 2): its own switch in the
+// same file; the background orOS runs for it, and the Gate still works
+// there only when its own switch is on.
+func TestGateHostNotifySwitch(t *testing.T) {
+	lay := gateHostLay(t)
+	turned := 0
+	a := &gateHostAPI{lay: lay, turnOn: func() { turned++ }, running: func() bool { return true }}
+	if st := gateGet(t, a, ""); st.Notify {
+		t.Fatalf("off by default: %+v", st)
+	}
+	if w := gatePost(a, `{"notify":true}`, map[string]string{"X-Oros-Gate": "1", "Sec-Fetch-Site": "cross-site"}); w.Code != http.StatusForbidden {
+		t.Fatalf("cross-site: %d", w.Code)
+	}
+	if w := gatePost(a, `{"on":true,"notify":true}`, gateOK); w.Code != http.StatusBadRequest {
+		t.Fatalf("both at once: %d", w.Code)
+	}
+	if w := gatePost(a, `{"notify":true}`, gateOK); w.Code != 200 {
+		t.Fatalf("on: %d %s", w.Code, w.Body)
+	}
+	p := readGateHostPref(lay.data)
+	if !p.Notify || p.On || !p.wanted() || turned != 1 {
+		t.Fatalf("pref %+v, turned %d", p, turned)
+	}
+	// The Gate's switch keeps reminders as they are, and the other way round.
+	must(t, writeGateHostPref(lay.data, true))
+	must(t, writeGateHostPref(lay.data, false))
+	if p := readGateHostPref(lay.data); !p.Notify || p.On {
+		t.Fatalf("after the Gate's switch: %+v", p)
+	}
+	n := newGateNonce()
+	b, _ := json.Marshal(gateHostRunRec{Pid: 4242, Nonce: n, At: 1})
+	must(t, os.WriteFile(filepath.Join(lay.data, gateHostRun), b, 0o600))
+	st := gateGet(t, a, "?n="+n)
+	if st.Host || !st.NotifyHost || st.Yield || st.Kind != "bg" {
+		t.Fatalf("reminders only: the Gate is no host there: %+v", st)
+	}
+	must(t, writeNotifyHostPref(lay.data, false))
+	if st := gateGet(t, a, "?n="+n); st.NotifyHost || !st.Yield {
+		t.Fatalf("off: %+v", st)
+	}
+	lay.installed = false
+	must(t, os.Remove(filepath.Join(lay.data, gateHostRun)))
+	if w := gatePost(&gateHostAPI{lay: lay}, `{"notify":true}`, gateOK); w.Code != http.StatusNotFound {
+		t.Fatalf("a stick: %d", w.Code)
+	}
+}
