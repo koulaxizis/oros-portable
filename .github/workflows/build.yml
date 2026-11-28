@@ -148,12 +148,15 @@ jobs:
   package:
     needs: test
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.build.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
         with:
           go-version: "1.26.11"
       - name: Build
+        id: build
         env:
           GH_TOKEN: ${{ github.token }}
           # ubol.sh (orOS USB) asks the GitHub API for the uBOL release; signed
@@ -170,6 +173,7 @@ jobs:
           scripts/build.sh "$VERSION"
           scripts/build-sticktest.sh "$VERSION"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
       - name: Linux installers (AppImage, .deb) and Windows setup files
         env:
           GH_TOKEN: ${{ github.token }}
@@ -226,6 +230,45 @@ jobs:
           gh release create "$TAG" --draft --target "$GITHUB_SHA" out/*.zip out/*.zip.sha256 out/SOURCES.txt out/sticktest/* out/src/* \
             out/installers/*.AppImage out/installers/*.zsync out/installers/*.deb out/installers/*.sha256 \
             --title "orOS $TAG" --notes-file dist-extra/RELEASE-NOTES.md
+
+  mac:
+    # orOS for Mac (launcher/macos.go): orOS.app in a .dmg and a .zip,
+    # ad-hoc signed (no Apple Developer account). Nobody on the team has a
+    # Mac, so this runner's tests are the whole check (scripts/test-mac.sh).
+    needs: package
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version: "1.26.11"
+      - name: Launcher tests on macOS
+        run: cd launcher && go vet ./... && go test ./...
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: orOS-Portable
+          path: portable
+      - name: Build orOS.app, .dmg and .zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.package.outputs.version }}
+        run: |
+          # the same orOS as every other form of this build: the lite zip's app/
+          mkdir -p lite && ditto -x -k "portable/orOS-Portable-lite-$VERSION.zip" lite
+          scripts/build-mac.sh "$VERSION" lite/orOS-Portable-lite/app
+      - name: Test (dmg, menu bar app, Mail socket, window, quit)
+        run: scripts/test-mac.sh out/mac
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: orOS-Mac
+          path: out/mac/*
+          retention-days: 14
+      - name: Add to the release
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: gh release upload "$TAG" out/mac/* --clobber --repo "$GITHUB_REPOSITORY"
 
   windows-setup:
     needs: package

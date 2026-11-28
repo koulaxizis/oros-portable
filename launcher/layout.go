@@ -51,8 +51,9 @@ func (l layout) userFolder() string {
 	return l.user
 }
 
-// userDataDir is %LOCALAPPDATA%\orOS on Windows and ~/.local/share/oros
-// (or $XDG_DATA_HOME/oros) elsewhere. OROS_DATA_DIR overrides it for tests.
+// userDataDir is %LOCALAPPDATA%\orOS on Windows, ~/Library/Application
+// Support/orOS on the Mac and ~/.local/share/oros (or $XDG_DATA_HOME/oros)
+// elsewhere. OROS_DATA_DIR overrides it for tests.
 func userDataDir() string {
 	if d := os.Getenv("OROS_DATA_DIR"); d != "" {
 		return d
@@ -61,6 +62,10 @@ func userDataDir() string {
 		if d := os.Getenv("LOCALAPPDATA"); d != "" {
 			return filepath.Join(d, "orOS")
 		}
+	}
+	if runtime.GOOS == "darwin" {
+		home, _ := os.UserHomeDir()
+		return macUserDataDir(home)
 	}
 	if d := os.Getenv("XDG_DATA_HOME"); d != "" {
 		return filepath.Join(d, "oros")

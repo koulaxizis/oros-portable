@@ -338,6 +338,8 @@ func checkProgramUpdate(lay layout) error {
 		return err
 	case os.Getenv("APPIMAGE") != "":
 		return replaceAppImage(rel, os.Getenv("APPIMAGE"))
+	case runtime.GOOS == "darwin":
+		return macUpdate(lay, rel, dittoUnzip)
 	case isDebInstall(lay):
 		return fetchDeb(lay, rel)
 	default:

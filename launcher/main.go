@@ -90,7 +90,7 @@ func main() {
 		return
 	}
 	cmd := ""
-	if len(os.Args) > 1 {
+	if len(os.Args) > 1 && !strings.HasPrefix(os.Args[1], "-psn_") { // an old macOS's Finder adds -psn_<n>
 		cmd = os.Args[1]
 	}
 	setupLog(lay.data, logName(cmd))
@@ -141,7 +141,7 @@ func rootDir() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return filepath.Dir(exe), nil
+	return macBundleRoot(filepath.Dir(exe)), nil
 }
 
 // logName: the tray keeps a log of its own. It starts next to a window
@@ -188,6 +188,10 @@ func appendLog(dir string) {
 }
 
 func run(lay layout) {
+	if runtime.GOOS == "darwin" && lay.installed {
+		runMac(lay, appURL) // the menu bar app (macos.go)
+		return
+	}
 	appDir := lay.appDir()
 	if _, err := os.Stat(filepath.Join(appDir, "index.html")); err != nil {
 		fail("The app folder is missing next to the launcher: " + appDir)
@@ -473,8 +477,11 @@ func browserCandidates(lay layout) []candidate {
 
 func bundledBrowsers(root string) []string {
 	b := filepath.Join(root, "browser")
-	if runtime.GOOS == "windows" {
+	switch runtime.GOOS {
+	case "windows":
 		return existing(filepath.Join(b, "windows", "chrome.exe"))
+	case "darwin":
+		return nil // orOS.app carries no browser (macos.go)
 	}
 	return existing(filepath.Join(b, "linux", "chrome"))
 }
@@ -494,6 +501,10 @@ func systemBrowsers() []string {
 				filepath.Join(base, "Google", "Chrome", "Application", "chrome.exe"))
 		}
 		return existing(paths...)
+	}
+	if runtime.GOOS == "darwin" {
+		home, _ := os.UserHomeDir()
+		return macBrowsers("/Applications", filepath.Join(home, "Applications"))
 	}
 	var out []string
 	for _, name := range []string{"chromium", "chromium-browser", "brave-browser", "microsoft-edge", "google-chrome", "google-chrome-stable"} {
