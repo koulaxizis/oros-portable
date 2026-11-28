@@ -3,7 +3,11 @@
 package main
 
 import (
+	"bytes"
+	"crypto/sha256"
 	"encoding/json"
+	"errors"
+	"io"
 	"net/http"
 	"os"
 	"os/exec"
@@ -76,9 +80,70 @@ func diskSpace(dir string) (free, total int64, ro bool) {
 	return int64(st.Bavail) * int64(st.Bsize), int64(st.Blocks) * int64(st.Bsize), st.Flags&1 != 0 // MNT_RDONLY
 }
 
-// copyTree is computerfs.go's on Linux and Windows; here only the System
-// extension's copy asks for it, and nothing loads that extension.
-func copyTree(src, dst string, verify bool) error { return errUnsupported }
+// copyTree copies src to dst (which must not exist), as computerfs.go
+// does on Linux and Windows: regular files and folders only, never links.
+// verify reads every copy back and compares it with the original.
+func copyTree(src, dst string, verify bool) error {
+	fi, err := os.Lstat(src)
+	if err != nil {
+		return err
+	}
+	if fi.IsDir() {
+		if err := os.Mkdir(dst, 0o755); err != nil {
+			return err
+		}
+		ents, err := os.ReadDir(src)
+		if err != nil {
+			return err
+		}
+		for _, e := range ents {
+			if !e.IsDir() && !e.Type().IsRegular() {
+				continue // links and devices are not copied
+			}
+			if err := copyTree(filepath.Join(src, e.Name()), filepath.Join(dst, e.Name()), verify); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	if !fi.Mode().IsRegular() {
+		return nil
+	}
+	in, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	out, err := os.OpenFile(dst, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
+	if err != nil {
+		return err
+	}
+	h := sha256.New()
+	if _, err := io.Copy(io.MultiWriter(out, h), in); err != nil {
+		out.Close()
+		return err
+	}
+	if err := out.Close(); err != nil {
+		return err
+	}
+	_ = os.Chtimes(dst, fi.ModTime(), fi.ModTime())
+	if verify {
+		back, err := os.Open(dst)
+		if err != nil {
+			return err
+		}
+		h2 := sha256.New()
+		_, err = io.Copy(h2, back)
+		back.Close()
+		if err != nil {
+			return err
+		}
+		if !bytes.Equal(h.Sum(nil), h2.Sum(nil)) {
+			return errors.New("the copy does not match the original")
+		}
+	}
+	return nil
+}
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
