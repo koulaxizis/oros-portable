@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -183,9 +184,22 @@ func TestTorVerifyRefreshesKey(t *testing.T) {
 	}
 }
 
+// torPlatform: Tor Browser is offered on 64-bit Windows and Linux only
+// (torAvailable); the Mac and ARM have none.
+func torPlatform() bool {
+	return runtime.GOARCH == "amd64" && (runtime.GOOS == "windows" || runtime.GOOS == "linux")
+}
+
 func TestTorCaps(t *testing.T) {
 	withFake(t)
 	lay := portableLayout(t)
+	if !torPlatform() {
+		t.Setenv("OROS_PORTABLE_BROWSER", "/stick/browser/chrome")
+		if handleSys(lay, sysRequest{Cmd: "status"})["caps"].(map[string]bool)["tor"] {
+			t.Fatal("Tor offered where Tor Browser is not available")
+		}
+		return
+	}
 	t.Setenv("OROS_PORTABLE_BROWSER", "")
 	if handleSys(lay, sysRequest{Cmd: "status"})["caps"].(map[string]bool)["tor"] {
 		t.Fatal("the lite edition offers Tor")
@@ -211,6 +225,9 @@ func TestTorCaps(t *testing.T) {
 }
 
 func TestTorOpenAndRemove(t *testing.T) {
+	if !torPlatform() {
+		t.Skip("no Tor Browser on " + runtime.GOOS + "/" + runtime.GOARCH + " (TestTorCaps checks it is not offered)")
+	}
 	withFake(t)
 	lay := portableLayout(t)
 	user := lay.forUser(filepath.Join(lay.data, usersFolder, "u2"))
