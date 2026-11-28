@@ -72,13 +72,18 @@ echo "ok: Mail socket for orOS only"
 echo "== 4. open orOS.app again: a window"
 open "$APP"
 for _ in $(seq 60); do
-  [ -e "$DATA/profile-system/SingletonLock" ] && break
+  pgrep -f -- "--user-data-dir=$DATA/profile-system" >/dev/null && break
   sleep 1
 done
-test -e "$DATA/profile-system/SingletonLock" || fail "no browser window with orOS's profile"
+pgrep -fl -- "--user-data-dir=$DATA/profile-system" | head -n 3 || true
+pgrep -f -- "--user-data-dir=$DATA/profile-system" >/dev/null || fail "no browser runs with orOS's profile"
 grep -q "starting /Applications/" "$DATA/tray.log" || fail "no installed browser started"
+# The launcher knows a window is open by Chromium's SingletonLock (lock_other.go).
+for _ in $(seq 30); do [ -e "$DATA/profile-system/SingletonLock" ] && break; sleep 1; done
+ls -la "$DATA/profile-system" | head -n 20
+test -e "$DATA/profile-system/SingletonLock" || fail "the browser runs, but its profile has no SingletonLock"
 echo "ok: reopen opened $(grep -o 'starting /Applications/[^(]*' "$DATA/tray.log" | head -n 1)"
-pkill -f "profile-system" 2>/dev/null || true
+pkill -f -- "--user-data-dir=$DATA/profile-system" 2>/dev/null || true
 
 echo "== 5. quit"
 pkill -TERM -f "orOS.app/Contents/MacOS/orOS" || true
