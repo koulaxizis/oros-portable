@@ -55,6 +55,11 @@ const (
 type gateHostPref struct {
 	On bool  `json:"on"`
 	M  int64 `json:"m"`
+	// Notify: reminders with orOS closed (NOTIF-OS wave 2, Chris
+	// 2026-11-28 «Ναι, με διακόπτη»): the same background orOS runs for
+	// the notifications alone, while the Gate stays as its own switch says.
+	Notify bool  `json:"notify,omitempty"`
+	NM     int64 `json:"nm,omitempty"`
 }
 
 type gateHostRunRec struct {
@@ -122,9 +127,22 @@ func readGateHostPref(dir string) gateHostPref {
 }
 
 func writeGateHostPref(dir string, on bool) error {
-	b, _ := json.Marshal(gateHostPref{On: on, M: time.Now().UnixMilli()})
+	p := readGateHostPref(dir)
+	p.On, p.M = on, time.Now().UnixMilli()
+	b, _ := json.Marshal(p)
 	return writeFileAtomic(filepath.Join(dir, gateHostFile), b)
 }
+
+// writeNotifyHostPref keeps the Gate's own switch as it is.
+func writeNotifyHostPref(dir string, on bool) error {
+	p := readGateHostPref(dir)
+	p.Notify, p.NM = on, time.Now().UnixMilli()
+	b, _ := json.Marshal(p)
+	return writeFileAtomic(filepath.Join(dir, gateHostFile), b)
+}
+
+// wanted: the background orOS should run for the Gate or for reminders.
+func (p gateHostPref) wanted() bool { return p.On || p.Notify }
 
 func readGateHostRun(dir string) (gateHostRunRec, bool) {
 	var r gateHostRunRec
@@ -249,7 +267,7 @@ func (g *gateHostRunner) loop(busy func() bool) {
 
 func (g *gateHostRunner) tick(busy func() bool) {
 	dir := g.lay.userFolder()
-	on := gateHostCan(g.lay) && gateHostBg(g.lay) && readGateHostPref(dir).On
+	on := gateHostCan(g.lay) && gateHostBg(g.lay) && readGateHostPref(dir).wanted()
 	if !on {
 		g.halt()
 		return
@@ -355,6 +373,10 @@ type gateHostState struct {
 	Bg      bool   `json:"bg"`              // the background orOS can run here (not orOS USB)
 	Yield   bool   `json:"yield,omitempty"` // to the host: a window wants the profile
 	Win     string `json:"win,omitempty"`   // after turning on: the window\'s nonce
+	Notify  bool   `json:"notify"`          // reminders with orOS closed is on
+	// NotifyHost: to the host: run for the notifications (the Gate's
+	// own "host" still says whether the Gate may work there).
+	NotifyHost bool `json:"notifyHost,omitempty"`
 }
 
 func (a *gateHostAPI) state(r *http.Request) gateHostState {
@@ -363,8 +385,10 @@ func (a *gateHostAPI) state(r *http.Request) gateHostState {
 	if !st.Can {
 		return st
 	}
-	st.On = readGateHostPref(dir).On
+	pref := readGateHostPref(dir)
+	st.On = pref.On
 	st.Bg = gateHostBg(a.lay)
+	st.Notify = pref.Notify
 	if n := r.URL.Query().Get("n"); n != "" && st.On {
 		if b, err := os.ReadFile(filepath.Join(dir, gateHostWin)); err == nil && len(b) >= 16 && constEq(n, string(b)) {
 			st.Host, st.Kind = true, "lock"
@@ -376,8 +400,9 @@ func (a *gateHostAPI) state(r *http.Request) gateHostState {
 	st.Tray = a.tray != nil && a.tray()
 	if n := r.URL.Query().Get("n"); n != "" && ok && constEq(n, rec.Nonce) {
 		st.Host = st.On && st.Bg
+		st.NotifyHost = st.Notify && st.Bg
 		st.Kind = "bg"
-		st.Yield = gateHostHeld(dir) || !st.Host
+		st.Yield = gateHostHeld(dir) || !(st.Host || st.NotifyHost)
 		if r.URL.Query().Get("bye") == "1" {
 			_ = os.WriteFile(filepath.Join(dir, gateHostBye), []byte("1"), 0o600)
 		}
@@ -414,13 +439,18 @@ func (a *gateHostAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		var body struct {
-			On *bool `json:"on"`
+			On     *bool `json:"on"`
+			Notify *bool `json:"notify"`
 		}
-		if err := json.NewDecoder(io.LimitReader(r.Body, 256)).Decode(&body); err != nil || body.On == nil {
+		if err := json.NewDecoder(io.LimitReader(r.Body, 256)).Decode(&body); err != nil || (body.On == nil) == (body.Notify == nil) {
 			http.Error(w, `{"error":"bad"}`, http.StatusBadRequest)
 			return
 		}
 		dir := a.lay.userFolder()
+		if body.Notify != nil {
+			a.setNotify(w, r, dir, *body.Notify)
+			return
+		}
 		if err := writeGateHostPref(dir, *body.On); err != nil {
 			http.Error(w, `{"error":"storage"}`, http.StatusInternalServerError)
 			return
@@ -429,9 +459,11 @@ func (a *gateHostAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if *body.On && a.turnOn != nil && gateHostBg(a.lay) {
 			a.turnOn()
 		}
-		if _, running := readGateHostRun(dir); !*body.On && running {
+		if _, running := readGateHostRun(dir); !*body.On && running && !readGateHostPref(dir).Notify {
 			go gateHostYield(dir) // the page stops at its next check, then it ends
 		}
+		// With reminders on, the background orOS goes on without the Gate:
+		// its "host" is false now, so the Gate stops there by itself.
 		st := a.state(r)
 		if *body.On {
 			// The window that turned it on gets its nonce at once (the lock
@@ -444,6 +476,27 @@ func (a *gateHostAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	default:
 		http.Error(w, `{"error":"method"}`, http.StatusMethodNotAllowed)
 	}
+}
+
+// setNotify turns reminders with orOS closed on or off (only where the
+// background orOS can run: an installed copy with its browser).
+func (a *gateHostAPI) setNotify(w http.ResponseWriter, r *http.Request, dir string, on bool) {
+	if on && !gateHostBg(a.lay) {
+		http.Error(w, `{"error":"off"}`, http.StatusNotFound)
+		return
+	}
+	if err := writeNotifyHostPref(dir, on); err != nil {
+		http.Error(w, `{"error":"storage"}`, http.StatusInternalServerError)
+		return
+	}
+	log.Printf("background reminders: turned %s", map[bool]string{true: "on", false: "off"}[on])
+	if on && a.turnOn != nil {
+		a.turnOn()
+	}
+	if _, running := readGateHostRun(dir); !on && running && !readGateHostPref(dir).On {
+		go gateHostYield(dir)
+	}
+	_ = json.NewEncoder(w).Encode(a.state(r))
 }
 
 func allowedOrigin(o string) bool {

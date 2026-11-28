@@ -377,6 +377,10 @@ func newDirHandler(dir func() string) http.Handler {
 			fsAPI.ServeHTTP(w, r)
 			return
 		}
+		if r.URL.Path == notifyPath {
+			notifAPI.ServeHTTP(w, r) // orOS notifications on the computer (osnotify.go)
+			return
+		}
 		if r.URL.Path == openPath {
 			serveOpen(w, r) // the desktop bar asks for the main window (deskbar.go)
 			return
