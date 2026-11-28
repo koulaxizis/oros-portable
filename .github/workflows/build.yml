@@ -236,7 +236,7 @@ jobs:
     # ad-hoc signed (no Apple Developer account). Nobody on the team has a
     # Mac, so this runner's tests are the whole check (scripts/test-mac.sh).
     needs: package
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
