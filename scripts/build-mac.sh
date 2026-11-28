@@ -45,8 +45,11 @@ echo "== orOS Drive"
 DRIVE_TAG="$(gh release view --repo koulaxizis/oros-drive --json tagName -q .tagName)"
 gh api "repos/koulaxizis/oros-drive/tarball/$DRIVE_TAG" > "$WORK/drive.tar.gz"
 mkdir -p "$WORK/drive" && tar -xzf "$WORK/drive.tar.gz" -C "$WORK/drive" --strip-components 1
+# cgo: its own menu bar icon (fyne.io/systray), shown only when orOS does
+# not manage it.
 for arch in arm64 amd64; do
-  (cd "$WORK/drive" && CGO_ENABLED=0 GOOS=darwin GOARCH=$arch \
+  carch="$arch"; [ "$arch" = amd64 ] && carch=x86_64
+  (cd "$WORK/drive" && CGO_ENABLED=1 GOOS=darwin GOARCH=$arch CC="clang -arch $carch" \
     go build -trimpath -ldflags "-s -w -X main.version=${DRIVE_TAG#v}" -o "$WORK/orosdrive-$arch" ./cmd/orosdrive)
 done
 mkdir -p "$RES/drive/darwin"
