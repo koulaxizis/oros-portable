@@ -1,5 +1,5 @@
-//go:build !windows
+//go:build !windows && !darwin
 
 package main
 
-func windowsLang() (string, bool) { return "", false }
+func platformLang() (string, bool) { return "", false }

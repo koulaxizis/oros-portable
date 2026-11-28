@@ -1,0 +1,41 @@
+orOS for Mac
+============
+
+1. Drag orOS onto Applications.
+2. Open orOS from Applications. macOS says it cannot check orOS for
+   malicious software, because orOS is free and has no paid Apple
+   signature. Press Done (or Cancel), then:
+   - macOS 15 Sequoia and later: System Settings > Privacy & Security,
+     scroll down, press "Open Anyway" next to orOS, and confirm.
+   - macOS 11 to 14: right-click (Control-click) orOS > Open > Open.
+   You do this only once.
+
+Without these steps, in the Terminal:
+  curl -fsSL https://github.com/koulaxizis/oros-portable/releases/latest/download/install-mac.sh | sh
+
+orOS lives in the menu bar (the orOS icon at the top right). It opens in
+Chromium, Brave, Edge or Chrome when one is installed, otherwise in Safari.
+Your data stays on this Mac: ~/Library/Application Support/orOS.
+Source and help: https://github.com/koulaxizis/oros-portable
+
+
+orOS για Mac
+============
+
+1. Σύρε το orOS πάνω στις Εφαρμογές (Applications).
+2. Άνοιξε το orOS από τις Εφαρμογές. Το macOS λέει ότι δεν μπορεί να το
+   ελέγξει για κακόβουλο λογισμικό, επειδή το orOS είναι δωρεάν και δεν
+   έχει πληρωμένη υπογραφή Apple. Πάτησε Τέλος (ή Ακύρωση) και μετά:
+   - macOS 15 Sequoia και νεότερα: Ρυθμίσεις συστήματος > Απόρρητο και
+     ασφάλεια, κύλισε κάτω, πάτησε «Άνοιγμα ούτως ή άλλως» δίπλα στο orOS
+     και επιβεβαίωσε.
+   - macOS 11 έως 14: δεξί κλικ (Control-κλικ) στο orOS > Άνοιγμα > Άνοιγμα.
+   Αυτό γίνεται μόνο μία φορά.
+
+Χωρίς αυτά τα βήματα, στο Τερματικό:
+  curl -fsSL https://github.com/koulaxizis/oros-portable/releases/latest/download/install-mac.sh | sh
+
+Το orOS ζει στη γραμμή μενού (το εικονίδιο orOS πάνω δεξιά). Ανοίγει σε
+Chromium, Brave, Edge ή Chrome όταν υπάρχει κάποιος, αλλιώς στο Safari.
+Τα δεδομένα σου μένουν σε αυτό το Mac: ~/Library/Application Support/orOS.
+Κώδικας και βοήθεια: https://github.com/koulaxizis/oros-portable

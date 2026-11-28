@@ -51,7 +51,8 @@ type trayApp struct {
 	mu       sync.Mutex
 	srv      servers
 	opening  atomic.Bool
-	appImage time.Time // the AppImage file's time at start (self-replaced = newer)
+	appImage time.Time   // the AppImage file's time at start (self-replaced = newer)
+	self     os.FileInfo // Mac: this launcher's file at start (macUpdate replaces it)
 	quitting atomic.Bool
 	unlock   func()
 	gate     *gateHostRunner // the background orOS for orOS Gate (gatehost.go)
@@ -85,6 +86,11 @@ func runTray(lay layout) {
 			t.appImage = st.ModTime()
 		}
 	}
+	if runtime.GOOS == "darwin" {
+		if st, err := os.Stat(trayCommand()); err == nil {
+			t.self = st
+		}
+	}
 	t.takeServer()
 	go t.keepServer()
 	go hotkeyLoop(t.openQuick)
@@ -97,9 +103,15 @@ func (t *trayApp) ready() {
 	} else {
 		systray.SetIcon(iconPNG)
 	}
-	systray.SetTitle("orOS")
+	if runtime.GOOS != "darwin" {
+		// The Mac's menu bar shows a title beside the icon, and a click
+		// there opens the menu, as with every menu bar icon.
+		systray.SetTitle("orOS")
+	}
 	systray.SetTooltip(word("orOS: add or search", "orOS: προσθήκη ή αναζήτηση", "orOS: hinzufügen oder suchen"))
-	systray.SetOnTapped(t.openQuick)
+	if runtime.GOOS != "darwin" {
+		systray.SetOnTapped(t.openQuick)
+	}
 	quick := systray.AddMenuItem(word("Add or search", "Προσθήκη ή αναζήτηση", "Hinzufügen oder suchen"), "")
 	open := systray.AddMenuItem(word("Open orOS", "Άνοιγμα orOS", "orOS öffnen"), "")
 	swap := systray.AddMenuItem(word("Switch user", "Αλλαγή χρήστη", "Benutzer wechseln"), "")
@@ -135,6 +147,12 @@ func (t *trayApp) ready() {
 		}()
 	}
 	openMain = func(app string) { t.open(mainURLFor(app)) }
+	if onReopen != nil {
+		onReopen(func() { t.open(appURL) }) // orOS.app opened again (macos.go)
+	}
+	if trayOpenAtStart != "" {
+		t.open(trayOpenAtStart)
+	}
 	if deskbarOn(t.lay.data) {
 		go t.openBar()
 	}
@@ -421,6 +439,9 @@ func (t *trayApp) newProgram() bool {
 		t.relock()
 		return false
 	}
+	if runtime.GOOS == "darwin" {
+		return t.newMacProgram()
+	}
 	img := os.Getenv("APPIMAGE")
 	if img == "" || t.appImage.IsZero() {
 		return false
@@ -432,6 +453,24 @@ func (t *trayApp) newProgram() bool {
 	t.release()
 	if err := exec.Command(img, "tray").Start(); err != nil {
 		log.Printf("restarting the tray: %v", err)
+		t.relock()
+		return false
+	}
+	systray.Quit()
+	return true
+}
+
+// newMacProgram starts the orOS.app that macUpdate put in place of this
+// one, when the launcher's file there is another file now.
+func (t *trayApp) newMacProgram() bool {
+	exe := trayCommand()
+	st, err := os.Stat(exe)
+	if t.self == nil || err != nil || os.SameFile(st, t.self) {
+		return false
+	}
+	t.release()
+	if err := exec.Command(exe, "tray").Start(); err != nil {
+		log.Printf("restarting the menu bar icon: %v", err)
 		t.relock()
 		return false
 	}
@@ -465,6 +504,11 @@ func (t *trayApp) relock() {
 // window. A browser that fails within a few seconds is skipped.
 func startBrowser(lay layout, url string, extra ...string) error {
 	list := browserCandidates(lay)
+	if len(list) == 0 && openDefaultBrowser != nil {
+		// Mac without Chromium, Brave, Edge or Chrome: Safari (macos.go).
+		log.Printf("no Chromium-family browser; opening %s in the default browser", url)
+		return openDefaultBrowser(url)
+	}
 	if len(list) == 0 {
 		return errors.New(word("No browser was found. Reinstall orOS.", "Δεν βρέθηκε browser. Εγκατέστησε ξανά το orOS.",
 			"Kein Browser gefunden. Installiere orOS neu."))
