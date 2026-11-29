@@ -59,6 +59,7 @@ func windowArgs(profile, url string, extra []string) []string {
 		}
 	}
 	seedNoSaving(profile)
+	seedColorScheme(profile) // orOS's light or dark (theme.go)
 	return browserArgs(profile, url, extra...)
 }
 

@@ -23,6 +23,8 @@ The installed orOS uses its own private browser (ungoogled-chromium), works offl
 
 **Passwords on web pages:** in the installers and the full stick edition the **Internet** window now opens in the same browser as orOS and carries the orOS add-on, so it fills your orOS Passwords logins, cards and addresses on sites and offers to save new logins (nothing is saved until you press Save in Passwords). Sites you were signed in to in the Internet window ask you to sign in once more.
 
+**Internet window in orOS's light or dark:** the **Internet** window (its tabs, address bar and the sites in it that have a dark look) now follows orOS's own theme instead of the computer's, so a dark orOS on a light Windows no longer opens a white browser. orOS's browser takes the theme when it starts, so after you switch orOS between light and dark, close and open orOS once. On the orOS USB stick it changes at once.
+
 **Start page:** the **Internet** window now opens on the orOS Start page (search, your favourite bookmarks and a Tor button) instead of a blank search page.
 
 **No "Save password?" from the browser:** orOS's browser no longer offers to save passwords, addresses or cards (it popped up over the sync passphrase); orOS Passwords keeps them.
