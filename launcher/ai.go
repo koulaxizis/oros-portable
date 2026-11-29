@@ -101,6 +101,15 @@ func aiModelMB(name string) (int, bool) {
 // Assistant with its tools for the apps a question names and a
 // conversation (its memory: about 2.3 GB more with the 8b model);
 // a computer under 7 GiB gets 8,192.
+// aiLoaded: how many models Ollama keeps in memory at once. Two from
+// 24 GiB (two 8b models with 16k context each take about 15 GB), else one.
+func aiLoaded(memGiB float64) int {
+	if memGiB >= 24 {
+		return 2
+	}
+	return 1
+}
+
 func aiContext(memGiB float64) int {
 	if memGiB > 0 && memGiB < 7 {
 		return 8192
@@ -252,7 +261,10 @@ func aiServe(dir string) error {
 		"OLLAMA_MODELS="+aiModelsDir(dir),
 		// One answer at a time and one model in memory: the computer stays usable.
 		"OLLAMA_NUM_PARALLEL=1",
-		"OLLAMA_MAX_LOADED_MODELS=1",
+		// Two models stay loaded where memory allows, so the Assistant's
+		// chat model and its model for actions (krikri-el + qwen3:8b)
+		// take turns without loading again (AS-LOCAL-CTX).
+		"OLLAMA_MAX_LOADED_MODELS="+strconv.Itoa(aiLoaded(memGiB())),
 		// Only the models on this computer, never Ollama's cloud models.
 		"OLLAMA_NO_CLOUD=1",
 		// orOS's Assistant needs room for its instructions and tools:
@@ -266,6 +278,11 @@ func aiServe(dir string) error {
 	)
 	if !aiGPU(dir) {
 		cmd.Env = append(cmd.Env, "OLLAMA_VULKAN=0")
+	} else {
+		// A processor's own graphics (AMD Ryzen with Radeon, Intel) is
+		// left out by Ollama unless asked; with "Use the graphics card"
+		// on it is used too (Chris 2026-11-29).
+		cmd.Env = append(cmd.Env, "OLLAMA_IGPU_ENABLE=1")
 	}
 	if f, err := os.OpenFile(filepath.Join(dir, "serve.log"), os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600); err == nil {
 		cmd.Stdout, cmd.Stderr = f, f

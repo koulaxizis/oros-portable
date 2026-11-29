@@ -434,3 +434,14 @@ func TestAIContext(t *testing.T) {
 		}
 	}
 }
+
+func TestAILoaded(t *testing.T) {
+	for _, c := range []struct {
+		mem  float64
+		want int
+	}{{0, 1}, {15.5, 1}, {23.9, 1}, {24, 2}, {31.4, 2}} {
+		if got := aiLoaded(c.mem); got != c.want {
+			t.Errorf("aiLoaded(%v) = %d, want %d", c.mem, got, c.want)
+		}
+	}
+}
