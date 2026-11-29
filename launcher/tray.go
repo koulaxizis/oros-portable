@@ -411,7 +411,7 @@ func (t *trayApp) maintain() {
 			t.dir.Store(t.lay.appDir())
 			continue
 		}
-		if !serving || t.windowOpen() || t.opening.Load() || !autoUpdatesOn(t.lay) {
+		if !swapNow(serving, t.windowOpen(), t.opening.Load(), autoUpdatesOn(t.lay), t.updateWaiting()) {
 			continue
 		}
 		t.gate.halt() // a new orOS: the background one starts again on it
@@ -421,6 +421,16 @@ func (t *trayApp) maintain() {
 			return
 		}
 	}
+}
+
+// swapNow: the 10-minute pass swaps in a downloaded orOS or program only
+// when one waits, orOS is served, no window is open or opening and
+// automatic updates are on. GATE-HOST (Chris 2026-11-29, «Στην καρδιά
+// του βυθού»): it used to stop the background orOS every 10 minutes
+// even with nothing to apply, and for the minute it took to start again
+// orOS Gate told Claude that orOS was closed.
+func swapNow(serving, window, opening, auto, waiting bool) bool {
+	return serving && !window && !opening && auto && waiting
 }
 
 // newProgram hands over to a downloaded program version: the Windows

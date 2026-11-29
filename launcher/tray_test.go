@@ -116,3 +116,19 @@ func TestSetupRelaunchesTheTray(t *testing.T) {
 		t.Fatal("relaunchArgs")
 	}
 }
+
+// GATE-HOST (Chris 2026-11-29): the 10-minute pass stops the background
+// orOS only when a downloaded orOS or program waits to be swapped in.
+func TestSwapNowOnlyWithAnUpdateWaiting(t *testing.T) {
+	if swapNow(true, false, false, true, false) {
+		t.Fatal("nothing waits: the background orOS must keep running")
+	}
+	if !swapNow(true, false, false, true, true) {
+		t.Fatal("an update waits and no window is open: swap it in")
+	}
+	for _, c := range [][4]bool{{false, false, false, true}, {true, true, false, true}, {true, false, true, true}, {true, false, false, false}} {
+		if swapNow(c[0], c[1], c[2], c[3], true) {
+			t.Fatalf("no swap for %v", c)
+		}
+	}
+}
