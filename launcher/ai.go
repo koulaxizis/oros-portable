@@ -40,6 +40,7 @@ import (
 	"path"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"time"
 
@@ -96,6 +97,17 @@ func aiModelMB(name string) (int, bool) {
 // 6 GB free while it answers, the 4b about 3.5 GB. A "16 GB" computer
 // reports a little less than 16 GiB. maxMB leaves out models that do not
 // fit the folder's file system.
+// aiContext: how many tokens Ollama reads at once. 16,384 holds orOS's
+// Assistant with its tools for the apps a question names and a
+// conversation (its memory: about 2.3 GB more with the 8b model);
+// a computer under 7 GiB gets 8,192.
+func aiContext(memGiB float64) int {
+	if memGiB > 0 && memGiB < 7 {
+		return 8192
+	}
+	return 16384
+}
+
 func aiRecommend(memGiB float64, maxMB int) string {
 	want := "qwen3:1.7b"
 	switch {
@@ -243,6 +255,10 @@ func aiServe(dir string) error {
 		"OLLAMA_MAX_LOADED_MODELS=1",
 		// Only the models on this computer, never Ollama's cloud models.
 		"OLLAMA_NO_CLOUD=1",
+		// orOS's Assistant needs room for its instructions and tools:
+		// without this Ollama reads 4,096 tokens on a processor and cuts
+		// the rest without a word (orOS AS-LOCAL-CTX, 2026-11-29).
+		"OLLAMA_CONTEXT_LENGTH="+strconv.Itoa(aiContext(memGiB())),
 		// Its key and caches stay in this folder too, not on the computer
 		// a stick is plugged into.
 		"HOME="+dir,
