@@ -292,6 +292,8 @@ type sysRequest struct {
 	// page's id for its record and the line the prompt shows.
 	Kid  string `json:"kid,omitempty"`
 	Text string `json:"text,omitempty"`
+	// Theme is orOS's light or dark (theme.set; theme.go).
+	Theme string `json:"theme,omitempty"`
 }
 
 type sysReply map[string]any
@@ -430,6 +432,11 @@ func handleSys(lay layout, req sysRequest) sysReply {
 		return updateStart(lay)
 	case "update.status":
 		return updateStatus(lay)
+	case "theme.set":
+		if err := saveTheme(lay, req.Theme); err != nil {
+			return sysFail(err)
+		}
+		return ok(nil)
 	case "web.open":
 		return openWeb(lay)
 	case "tor.open":

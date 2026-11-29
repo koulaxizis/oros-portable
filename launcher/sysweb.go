@@ -82,6 +82,7 @@ func openWeb(lay layout) sysReply {
 		return sysFail(err)
 	}
 	seedNoSaving(filepath.Join(lay.userFolder(), webProfile)) // when it is the first window on the profile
+	seedColorScheme(filepath.Join(lay.userFolder(), webProfile))
 	if err := webStart(b, webArgs(lay)...); err != nil {
 		return sysFail(err)
 	}
