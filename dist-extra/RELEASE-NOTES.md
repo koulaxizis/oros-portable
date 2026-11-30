@@ -1,4 +1,4 @@
-Install [orOS](https://useoros.online) on any Windows or Linux PC, or run it from a USB stick, with or without internet. Free forever, MIT.
+Install [orOS](https://useoros.online) on any Windows or Linux PC or a Mac, or run it from a USB stick, with or without internet. Free forever, MIT.
 
 ## Install on this computer
 
@@ -24,6 +24,16 @@ The installed orOS uses its own private browser (ungoogled-chromium), works offl
 **Passwords on web pages:** in the installers and the full stick edition the **Internet** window now opens in the same browser as orOS and carries the orOS add-on, so it fills your orOS Passwords logins, cards and addresses on sites and offers to save new logins (nothing is saved until you press Save in Passwords). Sites you were signed in to in the Internet window ask you to sign in once more.
 
 **Internet window in orOS's light or dark:** the **Internet** window (its tabs, address bar and the sites in it that have a dark look) now follows orOS's own theme instead of the computer's, so a dark orOS on a light Windows no longer opens a white browser. orOS's browser takes the theme when it starts, so after you switch orOS between light and dark, close and open orOS once. On the orOS USB stick it changes at once.
+
+**orOS for Mac (new, test):** `orOS-<version>-mac.dmg` holds orOS as a menu bar app for macOS 11 and later, Apple Silicon and Intel: the orOS icon at the top right (Add or search, Open orOS, orOS Drive, Start with the computer), orOS in a window of an installed Chromium, Brave, Edge or Chrome (otherwise Safari), Mail through Proton Mail Bridge, notifications in Notification Center and updates by itself. Not on the Mac yet: the bundled browser, the local AI, the Tor button and orOS Bridge. Nobody on the team has a Mac, so tell us what works and what does not.
+
+**orOS notifications on the computer:** while orOS runs, a notification you are not looking at (the window is minimised or behind others) also shows as the computer's own notification: a Windows 10/11 toast that stays in the notification centre, or the desktop's notification on Linux. A click opens orOS at that app. orOS's own switches, focus modes and quiet hours still apply, and private apps (Passwords, Diary, Mail and the like) show no text. New switch in orOS Settings › Notifications › **Reminders with orOS closed** (off until you turn it on): reminders come even when no orOS window is open.
+
+**Local AI answers again, and faster:** the local AI now reads up to 16,000 tokens (8,000 on computers under 7 GB of memory), so the Assistant's request is no longer cut and the model answers instead of staying silent. With a graphics card on, the processor's own graphics help too, and from 24 GB of memory two models stay loaded, so switching between them is quick.
+
+**orOS Gate stays reachable:** the tray's 10-minute check no longer restarts the background orOS when there is no update to install, so Claude no longer hears "orOS is closed" for a minute.
+
+**orOS Drive 0.8.0 inside:** folders reach orOS, empty ones too, and content-free shortcuts in this computer's own Drive folder leave without a second question.
 
 **Start page:** the **Internet** window now opens on the orOS Start page (search, your favourite bookmarks and a Tor button) instead of a blank search page.
 
@@ -61,7 +71,7 @@ Also from free package managers: `scoop bucket add oros https://github.com/koula
 
 ---
 
-Εγκαθιστάς το [orOS](https://useoros.online) σε οποιονδήποτε υπολογιστή με Windows ή Linux, ή το τρέχεις από USB stick, με ή χωρίς internet. Δωρεάν για πάντα, MIT.
+Εγκαθιστάς το [orOS](https://useoros.online) σε οποιονδήποτε υπολογιστή με Windows ή Linux ή σε Mac, ή το τρέχεις από USB stick, με ή χωρίς internet. Δωρεάν για πάντα, MIT.
 
 ## Εγκατάσταση στον υπολογιστή
 
@@ -79,6 +89,18 @@ Also from free package managers: `scoop bucket add oros https://github.com/koula
 **Τοπικό AI για τον Βοηθό:** οι εγκαταστάτες και η πλήρης έκδοση για stick μπορούν να τρέχουν ένα δωρεάν AI σε αυτόν τον υπολογιστή για τον Βοηθό του orOS, ώστε να δουλεύει χωρίς internet και ό,τι γράφεις να μη φεύγει ποτέ από τον υπολογιστή. Άνοιξε τον Βοηθό και πάτα **Εγκατάσταση τοπικού AI** (ή Σύστημα › Τοπικό AI): το orOS κατεβάζει το Ollama και ένα μοντέλο που ταιριάζει στη μνήμη του υπολογιστή (περίπου 3 έως 7 GB συνολικά, μία φορά) και ο Βοηθός το χρησιμοποιεί χωρίς καμία ρύθμιση. Οι "Περισσότερες επιλογές" δίνουν μικρότερο ή μεγαλύτερο μοντέλο, την κάρτα γραφικών και Αφαίρεση, που ελευθερώνει τον χώρο. Σε stick μένει στο stick· σταματά όταν κλείνει το orOS.
 
 **Κωδικοί στις σελίδες:** στους εγκαταστάτες και στην πλήρη έκδοση για stick το παράθυρο **Internet** ανοίγει πια στον ίδιο browser με το orOS και έχει το add-on του orOS, οπότε συμπληρώνει τους κωδικούς, τις κάρτες και τις διευθύνσεις από τους Κωδικούς του orOS και προτείνει να αποθηκεύσεις νέους κωδικούς (τίποτα δεν αποθηκεύεται αν δεν πατήσεις Αποθήκευση στους Κωδικούς). Οι σελίδες όπου ήσουν συνδεδεμένος στο παράθυρο Internet θα ζητήσουν μία φορά ξανά σύνδεση.
+
+**Το παράθυρο Internet στο φωτεινό ή σκούρο του orOS:** το παράθυρο **Internet** (οι καρτέλες, η γραμμή διευθύνσεων και οι σελίδες που έχουν σκούρα εμφάνιση) ακολουθεί πια το θέμα του orOS και όχι του υπολογιστή, οπότε ένα σκούρο orOS σε φωτεινά Windows δεν ανοίγει πια λευκό browser. Ο browser του orOS παίρνει το θέμα όταν ξεκινά, οπότε αφού αλλάξεις το orOS σε φωτεινό ή σκούρο, κλείσε και άνοιξε το orOS μία φορά. Στο orOS USB αλλάζει αμέσως.
+
+**orOS για Mac (νέο, δοκιμαστικό):** το `orOS-<έκδοση>-mac.dmg` έχει το orOS ως εφαρμογή της γραμμής μενού για macOS 11 και νεότερα, Apple Silicon και Intel: το εικονίδιο του orOS πάνω δεξιά (Προσθήκη ή αναζήτηση, Άνοιγμα orOS, orOS Drive, Εκκίνηση με τον υπολογιστή), το orOS σε παράθυρο ενός εγκατεστημένου Chromium, Brave, Edge ή Chrome (αλλιώς Safari), το Mail μέσω Proton Mail Bridge, ειδοποιήσεις στο Κέντρο ειδοποιήσεων και ενημερώσεις μόνο του. Δεν υπάρχουν ακόμα στο Mac: ο ενσωματωμένος browser, το τοπικό AI, το κουμπί Tor και το orOS Bridge. Κανείς στην ομάδα δεν έχει Mac, οπότε πες μας τι δουλεύει και τι όχι.
+
+**Οι ειδοποιήσεις του orOS στον υπολογιστή:** όσο τρέχει το orOS, μια ειδοποίηση που δεν βλέπεις (το παράθυρο είναι ελαχιστοποιημένο ή πίσω από άλλα) εμφανίζεται και ως ειδοποίηση του υπολογιστή: toast των Windows 10/11 που μένει στο κέντρο ειδοποιήσεων, ή ειδοποίηση της επιφάνειας εργασίας στο Linux. Με ένα κλικ ανοίγει το orOS σε εκείνη την εφαρμογή. Ισχύουν οι διακόπτες, οι λειτουργίες εστίασης και οι ώρες ησυχίας του orOS, και οι ιδιωτικές εφαρμογές (Κωδικοί, Ημερολόγιο σκέψεων, Mail κ.ά.) δεν δείχνουν κείμενο. Νέος διακόπτης στις Ρυθμίσεις › Ειδοποιήσεις του orOS › **Υπενθυμίσεις με το orOS κλειστό** (κλειστός μέχρι να τον ανοίξεις): οι υπενθυμίσεις έρχονται ακόμα κι όταν δεν είναι ανοιχτό κανένα παράθυρο του orOS.
+
+**Το τοπικό AI απαντά ξανά, και πιο γρήγορα:** το τοπικό AI διαβάζει πια έως 16.000 tokens (8.000 σε υπολογιστές με λιγότερα από 7 GB μνήμης), οπότε το αίτημα του Βοηθού δεν κόβεται και το μοντέλο απαντά αντί να μένει σιωπηλό. Με την κάρτα γραφικών ανοιχτή βοηθούν και τα γραφικά του επεξεργαστή, και από 24 GB μνήμης μένουν φορτωμένα δύο μοντέλα, οπότε η εναλλαγή είναι γρήγορη.
+
+**Το orOS Gate μένει διαθέσιμο:** ο έλεγχος του εικονιδίου κάθε 10 λεπτά δεν ξεκινά πια ξανά το orOS του παρασκηνίου όταν δεν υπάρχει ενημέρωση για εγκατάσταση, οπότε ο Claude δεν ακούει πια «το orOS είναι κλειστό» για ένα λεπτό.
+
+**Μέσα το orOS Drive 0.8.0:** οι φάκελοι φτάνουν στο orOS, και οι άδειοι, και οι συντομεύσεις χωρίς περιεχόμενο στον φάκελο Drive αυτού του υπολογιστή φεύγουν χωρίς δεύτερη ερώτηση.
 
 **Έξυπνη γραμμή στην επιφάνεια εργασίας (Windows):** τσέκαρε **Έξυπνη γραμμή στην επιφάνεια εργασίας** στο μενού του εικονιδίου orOS και η πάνω γραμμή του orOS (οι έξυπνες κάρτες σου, η ώρα και η ημερομηνία) κολλάει σαν λεπτή λωρίδα στην κορυφή της οθόνης, πάνω από όλα τα παράθυρα· τα μεγιστοποιημένα παράθυρα μένουν από κάτω της. Μια κάρτα ανοίγει την εφαρμογή της στο κύριο παράθυρο του orOS. Διορθώθηκε σε αυτή την έκδοση: η λωρίδα έδειχνε τη γραμμή τίτλου του browser και έμοιαζε με μικρό παράθυρο orOS.
 
