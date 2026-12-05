@@ -14,12 +14,15 @@ import (
 
 // streamTestAPI: every name reaches the test station (on 127.0.0.1,
 // which the real guard refuses).
-func streamTestAPI(addr string) *streamAPI {
+func streamTestAPI(st *httptest.Server) *streamAPI {
+	addr := strings.TrimPrefix(st.URL, "https://")
 	s := newStreamAPI()
 	s.client = streamClient(func(string, string, syscall.RawConn) error { return nil })
 	s.client.Transport.(*http.Transport).DialContext = func(ctx context.Context, network, _ string) (net.Conn, error) {
 		return (&net.Dialer{}).DialContext(ctx, network, addr)
 	}
+	s.client.Transport.(*http.Transport).TLSClientConfig = st.Client().Transport.(*http.Transport).TLSClientConfig.Clone()
+	s.client.Transport.(*http.Transport).TLSClientConfig.ServerName = "example.com" // the test certificate's name
 	return s
 }
 
@@ -39,7 +42,7 @@ func streamAsk(s *streamAPI, target string, own bool, hdr map[string]string) *ht
 
 func TestStreamPassesSoundToOrOSOnly(t *testing.T) {
 	var gotIcy, gotCookie string
-	st := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	st := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotIcy = r.Header.Get("Icy-MetaData")
 		gotCookie = r.Header.Get("Cookie")
 		switch r.URL.Path {
@@ -59,8 +62,8 @@ func TestStreamPassesSoundToOrOSOnly(t *testing.T) {
 		}
 	}))
 	defer st.Close()
-	s := streamTestAPI(strings.TrimPrefix(st.URL, "http://"))
-	base := "http://station.example:8000"
+	s := streamTestAPI(st)
+	base := "https://station.example:8000"
 	q := streamPath + "?u=" + url.QueryEscape(base+"/live")
 	w := streamAsk(s, q, true, map[string]string{"Icy-MetaData": "1", "Cookie": streamCookie + "=" + s.token + "; other=x"})
 	if w.Code != 200 || w.Body.String() != "ID3sound" || w.Header().Get("Content-Type") != "audio/mpeg" {
@@ -91,20 +94,21 @@ func TestStreamPassesSoundToOrOSOnly(t *testing.T) {
 
 func TestStreamNeverReachesThisComputer(t *testing.T) {
 	for _, u := range []string{"http://127.0.0.1:47800/__oros/fs/", "http://localhost/x", "http://a.localhost/x", "http://[::1]/x",
-		"http://169.254.169.254/latest/meta-data", "http://0.0.0.0/x", "file:///etc/passwd", "ftp://x/y", "http://user:pw@radio.example/x", "http:///x"} {
+		"http://169.254.169.254/latest/meta-data", "http://0.0.0.0/x", "file:///etc/passwd", "ftp://x/y", "http://user:pw@radio.example/x", "http:///x",
+		"http://stream.example.org/live", "https://192.168.1.20:8000/radio", "https://10.0.0.5/x", "https://172.20.0.1/x", "https://100.64.1.1/x", "https://[fd00::1]/x"} {
 		p, _ := url.Parse(u)
 		if streamURLOK(p) {
 			t.Errorf("%s allowed", u)
 		}
 	}
-	for _, u := range []string{"https://stream.example.org:8000/live", "http://192.168.1.20:8000/radio"} {
+	for _, u := range []string{"https://stream.example.org:8000/live", "https://radio.example/x.mp3"} {
 		p, _ := url.Parse(u)
 		if !streamURLOK(p) {
 			t.Errorf("%s refused", u)
 		}
 	}
 	// The real guard refuses a name that resolves to this computer, at connect time
-	for _, a := range []string{"127.0.0.1:80", "[::1]:80", "169.254.169.254:80", "[fe80::1]:80"} {
+	for _, a := range []string{"127.0.0.1:80", "[::1]:80", "169.254.169.254:80", "[fe80::1]:80", "192.168.1.1:443", "10.1.2.3:443", "[fd12::1]:443"} {
 		if streamDialGuard("tcp", a, nil) == nil {
 			t.Errorf("%s dialled", a)
 		}

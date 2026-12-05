@@ -23,18 +23,19 @@ import (
 // page can play them but never read them: no light show, no beat for the
 // wallpaper, no equalizer, no song titles from the stream. Played
 // through http://localhost:47800/__oros/stream?u=<address> the stream is
-// orOS's own origin and readable. Plain http stations (which orOS on the
-// web can only try over https) play too.
+// orOS's own origin and readable.
 //
 // Rules:
 //   - Only orOS's own pages: a cookie set on orOS's pages (HttpOnly,
 //     SameSite=Strict, like Mail's) and Sec-Fetch-Site same-origin, so
 //     another web site cannot use this computer as a proxy.
-//   - Only http(s) addresses without a user name, and never this
-//     computer itself or link-local addresses (127/8, ::1, 169.254/16
-//     with the clouds' metadata address, fe80::/10, unspecified,
-//     multicast); checked on every connection, redirects included, so a
-//     name that resolves there later is refused too.
+//   - Only https addresses without a user name, and never a private
+//     address: this computer (127/8, ::1), the home or office network
+//     (10/8, 172.16/12, 192.168/16, 100.64/10, fc00::/7), link-local
+//     (169.254/16 with the clouds' metadata address, fe80::/10),
+//     unspecified or multicast; checked on every connection, redirects
+//     included, so a name that resolves there later is refused too
+//     (the approved design: "only https, no private addresses").
 //   - Only sound comes back: audio/*, application/ogg, or
 //     application/octet-stream and video/mp2t (some stations); never a
 //     page, script or playlist. Nothing is stored; no cookies go either
@@ -67,10 +68,13 @@ func (s *streamAPI) setCookie(w http.ResponseWriter) {
 
 var errStreamAddr = errors.New("address not allowed")
 
+// streamCGNAT: carrier-grade NAT, private too (net.IP.IsPrivate leaves it out).
+var streamCGNAT = &net.IPNet{IP: net.IPv4(100, 64, 0, 0), Mask: net.CIDRMask(10, 32)}
+
 // streamBlocked: addresses the pass-through never connects to.
 func streamBlocked(ip net.IP) bool {
-	return ip == nil || ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() ||
-		ip.IsInterfaceLocalMulticast() || ip.IsMulticast() || ip.IsUnspecified()
+	return ip == nil || ip.IsLoopback() || ip.IsPrivate() || streamCGNAT.Contains(ip) || ip.IsLinkLocalUnicast() ||
+		ip.IsLinkLocalMulticast() || ip.IsInterfaceLocalMulticast() || ip.IsMulticast() || ip.IsUnspecified()
 }
 
 // streamDialGuard runs on every connection, after the name is resolved.
@@ -112,7 +116,7 @@ func streamClient(guard func(string, string, syscall.RawConn) error) *http.Clien
 }
 
 func streamURLOK(u *url.URL) bool {
-	if u == nil || (u.Scheme != "http" && u.Scheme != "https") || u.User != nil || u.Host == "" {
+	if u == nil || u.Scheme != "https" || u.User != nil || u.Host == "" {
 		return false
 	}
 	h := strings.ToLower(u.Hostname())
