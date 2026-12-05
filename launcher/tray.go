@@ -131,6 +131,7 @@ func (t *trayApp) ready() {
 			"Smarte Leiste auf dem Desktop"), "", deskbarOn(t.lay.data))
 	}
 	systray.AddSeparator()
+	t.mediaMenu()
 	t.driveMenu()
 	t.bridgeMenu()
 	systray.AddSeparator()

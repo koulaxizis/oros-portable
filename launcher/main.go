@@ -381,6 +381,10 @@ func newDirHandler(dir func() string) http.Handler {
 			fsAPI.ServeHTTP(w, r)
 			return
 		}
+		if r.URL.Path == mediaPath {
+			mediaHub.ServeHTTP(w, r) // what plays, for the tray menu (media.go)
+			return
+		}
 		if r.URL.Path == notifyPath {
 			notifAPI.ServeHTTP(w, r) // orOS notifications on the computer (osnotify.go)
 			return

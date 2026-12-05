@@ -149,3 +149,101 @@ func bridgeLines(up bool, code string) (title, line string) {
 		"Ο κωδικός σύνδεσης εμφανίζεται εδώ όταν συνδεθεί το Studio",
 		"Der Kopplungscode erscheint hier, wenn Studio sich verbindet")
 }
+
+// mediaMenu: what plays in orOS (media.go), shown only while something
+// is loaded: its title, Play/Pause, Previous, Next, Stop and a line that
+// opens orOS at that app.
+func (t *trayApp) mediaMenu() {
+	m := systray.AddMenuItem("", "")
+	toggle := m.AddSubMenuItem("", "")
+	prev := m.AddSubMenuItem(word("Previous", "Προηγούμενο", "Zurück"), "")
+	next := m.AddSubMenuItem(word("Next", "Επόμενο", "Weiter"), "")
+	stop := m.AddSubMenuItem(word("Stop", "Διακοπή", "Stopp"), "")
+	open := m.AddSubMenuItem("", "")
+	var mu sync.Mutex
+	app := ""
+	refresh := func() {
+		mu.Lock()
+		defer mu.Unlock()
+		s, ok := mediaHub.current()
+		if !ok {
+			m.Hide()
+			app = ""
+			return
+		}
+		app = s.App
+		m.SetTitle(mediaTitle(s))
+		if s.Playing {
+			toggle.SetTitle(word("Pause", "Παύση", "Pause"))
+		} else {
+			toggle.SetTitle(word("Play", "Αναπαραγωγή", "Abspielen"))
+		}
+		for _, x := range []struct {
+			it *systray.MenuItem
+			on bool
+		}{{prev, s.Prev}, {next, s.Next}} {
+			if x.on {
+				x.it.Enable()
+			} else {
+				x.it.Disable()
+			}
+		}
+		open.SetTitle(mediaOpenTitle(s.App))
+		m.Show()
+	}
+	m.Hide()
+	mediaHub.mu.Lock()
+	mediaHub.onSet = refresh
+	mediaHub.mu.Unlock()
+	go func() {
+		for !t.quitting.Load() { // a window that went quiet leaves the menu
+			time.Sleep(menuEvery)
+			refresh()
+		}
+	}()
+	go func() {
+		for {
+			select {
+			case <-toggle.ClickedCh:
+				mediaHub.send("toggle")
+			case <-prev.ClickedCh:
+				mediaHub.send("prev")
+			case <-next.ClickedCh:
+				mediaHub.send("next")
+			case <-stop.ClickedCh:
+				mediaHub.send("stop")
+			case <-open.ClickedCh:
+				mu.Lock()
+				a := app
+				mu.Unlock()
+				if a != "" {
+					t.open(mainURLFor(a))
+				}
+			}
+		}
+	}()
+}
+
+// mediaTitle: the menu line for what plays ("Now playing: …" / "Paused: …").
+func mediaTitle(s mediaState) string {
+	line := s.Title
+	if s.Sub != "" {
+		line += " · " + s.Sub
+	}
+	line = clipText(line, 60)
+	if s.Playing {
+		return word("Now playing: ", "Παίζει τώρα: ", "Läuft gerade: ") + line
+	}
+	return word("Paused: ", "Σε παύση: ", "Pausiert: ") + line
+}
+
+// mediaOpenTitle: "Open Music" etc. (Radio and Podcasts are tabs of Music).
+func mediaOpenTitle(app string) string {
+	switch app {
+	case "radio":
+		return word("Open Radio", "Άνοιγμα Ραδιοφώνου", "Radio öffnen")
+	case "podcasts":
+		return word("Open Podcasts", "Άνοιγμα Podcasts", "Podcasts öffnen")
+	}
+	return word("Open Music", "Άνοιγμα Μουσικής", "Musik öffnen")
+}
