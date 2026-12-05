@@ -385,6 +385,10 @@ func newDirHandler(dir func() string) http.Handler {
 			mediaHub.ServeHTTP(w, r) // what plays, for the tray menu (media.go)
 			return
 		}
+		if r.URL.Path == streamPath {
+			streamHub.ServeHTTP(w, r) // station streams, readable for orOS (stream.go)
+			return
+		}
 		if r.URL.Path == notifyPath {
 			notifAPI.ServeHTTP(w, r) // orOS notifications on the computer (osnotify.go)
 			return
@@ -418,6 +422,7 @@ func newDirHandler(dir func() string) http.Handler {
 				fsAPI.setCookie(w)
 			}
 			mailAPI.setCookie(w)
+			streamHub.setCookie(w)
 		}
 		http.FileServer(http.Dir(dir())).ServeHTTP(w, r)
 	})
