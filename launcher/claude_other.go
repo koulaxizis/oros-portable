@@ -4,7 +4,8 @@ package main
 
 // Linux: Anthropic's Claude desktop for Debian and Ubuntu, read from
 // Anthropic's apt repository the way apt does, with the same code as orOS
-// USB (oros-usb system/claude.go): InRelease checked against the
+// USB (oros-usb system/claude.go): InRelease, or Release with
+// Release.gpg where there is no InRelease (CLAUDE-REL), checked against the
 // repository key pinned by fingerprint (fetched from downloads.claude.ai,
 // as Anthropic's install guide does), then the Packages index and the
 // newest .deb by the SHA-256 each is listed with. The .deb is unpacked
@@ -35,6 +36,7 @@ import (
 	"time"
 
 	"github.com/ProtonMail/go-crypto/openpgp"
+	"github.com/ProtonMail/go-crypto/openpgp/armor"
 	"github.com/ProtonMail/go-crypto/openpgp/clearsign"
 )
 
@@ -143,11 +145,7 @@ func claudeFetch(step func(string, int)) error {
 		return err
 	}
 	step("index", 0)
-	var ir bytes.Buffer
-	if err := claudeGet(claudeRepo+"/dists/stable/InRelease", claudeMaxIndex, &ir, nil); err != nil {
-		return err
-	}
-	text, err := claudeRelease(ir.Bytes(), claudeKeyring)
+	text, err := claudeIndex(claudeRepo, claudeKeyring)
 	if err != nil {
 		return err
 	}
@@ -260,12 +258,18 @@ type claudePkg struct {
 
 var claudePoolRe = regexp.MustCompile(`^pool/[A-Za-z0-9._+~/-]+\.deb$`)
 
+// errClaudeNotFound marks a file the repository does not serve (404).
+var errClaudeNotFound = errors.New("not found")
+
 func claudeGet(u string, max int64, out io.Writer, step func(n, total int64)) error {
 	resp, err := claudeHTTP.Get(u)
 	if err != nil {
 		return fmt.Errorf("net: %v", err)
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNotFound {
+		return fmt.Errorf("%s: %s: %w", u, resp.Status, errClaudeNotFound)
+	}
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("%s: %s", u, resp.Status)
 	}
@@ -314,49 +318,95 @@ func claudeKeys(b []byte) (openpgp.EntityList, error) {
 	return nil, errors.New("Claude desktop's signing key has an unexpected fingerprint")
 }
 
-// claudeRelease checks InRelease's signature and returns its signed text.
-// The image's key comes first; when it cannot check (a renewed subkey),
+// claudeIndex returns the signed text of the repository's Release file.
+// It reads InRelease (the Release text with its signature inside) like
+// apt does first; a repository that does not serve InRelease (Anthropic's
+// since December 2026, CLAUDE-REL) is read like apt does then: Release
+// and its detached signature Release.gpg. Either way nothing is used
+// unless Anthropic's pinned key signed it.
+func claudeIndex(repo, keyring string) ([]byte, error) {
+	var ir bytes.Buffer
+	err := claudeGet(repo+"/dists/stable/InRelease", claudeMaxIndex, &ir, nil)
+	if err == nil {
+		block, _ := clearsign.Decode(ir.Bytes())
+		if block == nil {
+			return nil, errors.New("the repository's InRelease is not signed")
+		}
+		sig, err := io.ReadAll(block.ArmoredSignature.Body)
+		if err != nil {
+			return nil, fmt.Errorf("the repository's InRelease signature: %v", err)
+		}
+		if err := claudeVerify(block.Bytes, sig, keyring); err != nil {
+			return nil, err
+		}
+		return block.Plaintext, nil
+	}
+	if !errors.Is(err, errClaudeNotFound) {
+		return nil, err
+	}
+	var rel, sig bytes.Buffer
+	if err := claudeGet(repo+"/dists/stable/Release", claudeMaxIndex, &rel, nil); err != nil {
+		return nil, err
+	}
+	if err := claudeGet(repo+"/dists/stable/Release.gpg", 64<<10, &sig, nil); err != nil {
+		if errors.Is(err, errClaudeNotFound) {
+			return nil, errors.New("the repository's Release is not signed")
+		}
+		return nil, err
+	}
+	raw := sig.Bytes()
+	if bytes.HasPrefix(bytes.TrimSpace(raw), []byte("-----BEGIN")) {
+		b, err := armor.Decode(bytes.NewReader(raw))
+		if err != nil {
+			return nil, fmt.Errorf("the repository's Release.gpg: %v", err)
+		}
+		if raw, err = io.ReadAll(b.Body); err != nil {
+			return nil, fmt.Errorf("the repository's Release.gpg: %v", err)
+		}
+	}
+	if err := claudeVerify(rel.Bytes(), raw, keyring); err != nil {
+		return nil, err
+	}
+	return rel.Bytes(), nil
+}
+
+// claudeVerify checks a binary OpenPGP signature over signed. The
+// image's key comes first; when it cannot check (a renewed subkey),
 // Anthropic's published key is fetched and used only with the same
 // fingerprint.
-func claudeRelease(inRelease []byte, keyring string) ([]byte, error) {
-	block, _ := clearsign.Decode(inRelease)
-	if block == nil {
-		return nil, errors.New("the repository's InRelease is not signed")
-	}
+func claudeVerify(signed, sig []byte, keyring string) error {
 	check := func(key openpgp.EntityList) error {
-		_, err := openpgp.CheckDetachedSignature(key, bytes.NewReader(block.Bytes), block.ArmoredSignature.Body, nil)
+		_, err := openpgp.CheckDetachedSignature(key, bytes.NewReader(signed), bytes.NewReader(sig), nil)
 		return err
 	}
 	var first error
 	if b, err := os.ReadFile(keyring); err == nil {
 		if key, err := claudeKeys(b); err == nil {
 			if first = check(key); first == nil {
-				return block.Plaintext, nil
+				return nil
 			}
 			if !torKeyProblem(first) {
-				return nil, fmt.Errorf("signature check failed: %v", first)
+				return fmt.Errorf("signature check failed: %v", first)
 			}
 		} else {
 			first = err
 		}
 	}
-	// the signature was read once: decode again for the second check
-	block, _ = clearsign.Decode(inRelease)
 	var kb bytes.Buffer
 	if err := claudeGet(claudeKeyURL, 1<<20, &kb, nil); err != nil {
 		if first != nil {
-			return nil, fmt.Errorf("signature check failed: %v", first)
+			return fmt.Errorf("signature check failed: %v", first)
 		}
-		return nil, err
+		return err
 	}
 	key, err := claudeKeys(kb.Bytes())
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if err := check(key); err != nil {
-		return nil, fmt.Errorf("signature check failed: %v", err)
+		return fmt.Errorf("signature check failed: %v", err)
 	}
-	return block.Plaintext, nil
+	return nil
 }
 
 // releaseFields reads a Release file: its single-line fields and the
