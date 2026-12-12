@@ -33,7 +33,13 @@ The installed orOS uses its own private browser (ungoogled-chromium), works offl
 
 **orOS Gate stays reachable:** the tray's 10-minute check no longer restarts the background orOS when there is no update to install, so Claude no longer hears "orOS is closed" for a minute.
 
-**orOS Drive 0.8.1 inside:** folders reach orOS, empty ones too, content-free shortcuts in this computer's own Drive folder leave without a second question, and (new in 0.10.1) a mirrored folder that has subfolders can be deleted again on Windows.
+**What plays, from the tray:** while orOS Music, Radio or Podcasts plays, the orOS tray menu shows **Now playing** with the title and Play/Pause, Previous, Next, Stop and Open, so you can control it without bringing orOS forward. The menu follows the window that started playing last.
+
+**Radio with its extras in the installed orOS:** Radio stations now play through the installed orOS on this computer, so the light show, the wallpaper that moves to the beat, the song titles and Music's equalizer work with stations too. Only https stations pass, only for orOS's own pages, never through a server of ours.
+
+**Claude desktop on Linux installs again:** Anthropic's package source no longer has the file orOS read first, so installing or updating Claude desktop from orOS on Linux failed. orOS now reads the signed files the source still has and checks their signature as before.
+
+**orOS Drive 0.9.0 inside:** in Windows Explorer's orOS folder, this computer's own folders (its Drive folder and the orOS copy of every mirrored folder) are no longer shown and never download by themselves, because their files are already on this computer; and a folder bigger than the cloud's free space is not added until you press **Add anyway** (Drive shows its size, the free space and the largest files).
 
 **Start page:** the **Internet** window now opens on the orOS Start page (search, your favourite bookmarks and a Tor button) instead of a blank search page.
 
@@ -100,7 +106,13 @@ Also from free package managers: `scoop bucket add oros https://github.com/koula
 
 **Το orOS Gate μένει διαθέσιμο:** ο έλεγχος του εικονιδίου κάθε 10 λεπτά δεν ξεκινά πια ξανά το orOS του παρασκηνίου όταν δεν υπάρχει ενημέρωση για εγκατάσταση, οπότε ο Claude δεν ακούει πια «το orOS είναι κλειστό» για ένα λεπτό.
 
-**Μέσα το orOS Drive 0.8.1:** οι φάκελοι φτάνουν στο orOS, και οι άδειοι, οι συντομεύσεις χωρίς περιεχόμενο στον φάκελο Drive αυτού του υπολογιστή φεύγουν χωρίς δεύτερη ερώτηση, και (νέο στο 0.10.1) ένας φάκελος με υποφακέλους μέσα σε φάκελο που αντικατοπτρίζεται διαγράφεται ξανά στα Windows.
+**Ό,τι παίζει, από το εικονίδιο:** όσο παίζει η Μουσική, το Ραδιόφωνο ή τα Podcasts του orOS, το μενού του εικονιδίου orOS δείχνει **Παίζει τώρα** με τον τίτλο και Αναπαραγωγή/Παύση, Προηγούμενο, Επόμενο, Διακοπή και Άνοιγμα, ώστε να το χειρίζεσαι χωρίς να φέρεις μπροστά το orOS. Το μενού ακολουθεί το παράθυρο που ξεκίνησε τελευταίο να παίζει.
+
+**Ραδιόφωνο με όλα του στο εγκατεστημένο orOS:** οι σταθμοί του Ραδιοφώνου παίζουν πια μέσα από το εγκατεστημένο orOS αυτού του υπολογιστή, οπότε το light show, η ταπετσαρία που κινείται στον ρυθμό, οι τίτλοι των τραγουδιών και ο ισοσταθμιστής της Μουσικής δουλεύουν και με σταθμούς. Περνούν μόνο σταθμοί https, μόνο για τις σελίδες του ίδιου του orOS, ποτέ μέσα από δικό μας server.
+
+**Το Claude desktop εγκαθίσταται ξανά σε Linux:** η πηγή πακέτων της Anthropic δεν έχει πια το αρχείο που διάβαζε πρώτο το orOS, οπότε η εγκατάσταση ή η ενημέρωση του Claude desktop από το orOS σε Linux αποτύγχανε. Το orOS διαβάζει πια τα υπογεγραμμένα αρχεία που έχει ακόμη η πηγή και ελέγχει την υπογραφή τους όπως πριν.
+
+**Μέσα το orOS Drive 0.9.0:** στον φάκελο orOS της Εξερεύνησης των Windows, οι φάκελοι αυτού του ίδιου του υπολογιστή (ο φάκελος Drive του και το αντίγραφο orOS κάθε φακέλου που αντικατοπτρίζεται) δεν φαίνονται πια και δεν κατεβαίνουν ποτέ μόνοι τους, γιατί τα αρχεία τους είναι ήδη σε αυτόν τον υπολογιστή· και ένας φάκελος μεγαλύτερος από τον ελεύθερο χώρο του cloud δεν προστίθεται μέχρι να πατήσεις **Προσθήκη έτσι κι αλλιώς** (το Drive δείχνει το μέγεθός του, τον ελεύθερο χώρο και τα μεγαλύτερα αρχεία).
 
 **Έξυπνη γραμμή στην επιφάνεια εργασίας (Windows):** τσέκαρε **Έξυπνη γραμμή στην επιφάνεια εργασίας** στο μενού του εικονιδίου orOS και η πάνω γραμμή του orOS (οι έξυπνες κάρτες σου, η ώρα και η ημερομηνία) κολλάει σαν λεπτή λωρίδα στην κορυφή της οθόνης, πάνω από όλα τα παράθυρα· τα μεγιστοποιημένα παράθυρα μένουν από κάτω της. Μια κάρτα ανοίγει την εφαρμογή της στο κύριο παράθυρο του orOS. Διορθώθηκε σε αυτή την έκδοση: η λωρίδα έδειχνε τη γραμμή τίτλου του browser και έμοιαζε με μικρό παράθυρο orOS.
 

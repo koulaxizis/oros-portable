@@ -181,8 +181,14 @@ done
 # top-level licences for this exact version.
 CHROMIUM="${LIN_TAG%%-*}"
 UG_TAG="$(echo "$LIN_TAG" | cut -d- -f1-2)"
+echo "browser: Windows $WIN_TAG, Linux $LIN_TAG (ungoogled-chromium $UG_TAG, Chromium $CHROMIUM)"
+# A portablelinux release can come out before ungoogled-chromium tags the
+# same version; the licence text is the same, so take it from master then.
 curl -fsSL --retry 3 "https://raw.githubusercontent.com/ungoogled-software/ungoogled-chromium/$UG_TAG/LICENSE" \
-  -o "$FULL/LICENSES/ungoogled-chromium-BSD.txt"
+  -o "$FULL/LICENSES/ungoogled-chromium-BSD.txt" ||
+  curl -fsSL --retry 3 "https://raw.githubusercontent.com/ungoogled-software/ungoogled-chromium/master/LICENSE" \
+    -o "$FULL/LICENSES/ungoogled-chromium-BSD.txt"
+grep -q "Copyright" "$FULL/LICENSES/ungoogled-chromium-BSD.txt"
 curl -fsSL --retry 3 "https://chromium.googlesource.com/chromium/src/+/refs/tags/$CHROMIUM/LICENSE?format=TEXT" |
   base64 -d > "$FULL/LICENSES/Chromium-BSD.txt"
 grep -q "Copyright" "$FULL/LICENSES/Chromium-BSD.txt"
