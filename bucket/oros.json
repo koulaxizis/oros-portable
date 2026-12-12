@@ -1,13 +1,13 @@
 {
-    "version": "0.10.1",
+    "version": "0.11.0",
     "description": "orOS, the offline-first workspace: notes, calendar, files, office apps and games that work without internet",
     "homepage": "https://useoros.online",
     "license": "MIT",
     "notes": "orOS keeps its data in %LOCALAPPDATA%\\orOS, so it survives updates and reinstalls.",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/koulaxizis/oros-portable/releases/download/v0.10.1/orOS-Setup-0.10.1.exe",
-            "hash": "2f03b5c2c31847c88f47352b4e8d6f60ddb6077175921b43b91b4331924e2cc5"
+            "url": "https://github.com/koulaxizis/oros-portable/releases/download/v0.11.0/orOS-Setup-0.11.0.exe",
+            "hash": "95e433220d51194e12cc5f8a24c0809597cf8d1d19710add078665766eaa7e78"
         }
     },
     "innosetup": true,
