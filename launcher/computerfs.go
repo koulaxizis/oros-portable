@@ -93,6 +93,8 @@ type computerFS struct {
 	// homes: orOS USB with users (users.go) gives each user a home of
 	// their own; nil keeps home for everybody.
 	homes func() string
+	// driveCLI finds the orosdrive program (drive.go driveExe); nil: none.
+	driveCLI func() string
 
 	mu     sync.Mutex
 	writes map[string]int // active writes per disk, so a disk is not taken away mid-write
@@ -124,6 +126,7 @@ func newComputerFSFromEnv() *computerFS {
 		c := newComputerFS(home, media, os.Getenv("OROS_FS_HELPER"))
 		c.consent = newFSConsent(lay, true)
 		c.homes = func() string { return userHome(home, lay.data) }
+		c.driveCLI = func() string { return driveExe(lay) }
 		return c
 	}
 	exe, err := os.Executable()
@@ -137,6 +140,7 @@ func newComputerFSFromEnv() *computerFS {
 	c.sudo = c.run // udisks needs no root (and Windows has no mounting)
 	c.consent = newFSConsent(lay, false)
 	c.private = realPaths(lay.root, lay.data)
+	c.driveCLI = func() string { return driveExe(lay) }
 	return c
 }
 
@@ -727,6 +731,16 @@ func (c *computerFS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if name == "consent" {
 		c.serveConsent(w, r)
+		return
+	}
+	// orOS Drive set up from orOS (drivesetup.go): about orOS's own
+	// sign-in, not this computer's files, so not behind their consent.
+	if name == "drive-app" && r.Method == http.MethodGet {
+		writeJSON(w, 200, c.driveApp())
+		return
+	}
+	if name == "drive-setup" && r.Method == http.MethodPost {
+		c.driveSetup(w, r)
 		return
 	}
 	if !c.on() {

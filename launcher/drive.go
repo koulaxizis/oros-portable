@@ -19,7 +19,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"os/exec"
@@ -186,6 +188,12 @@ var errDriveOff = errors.New("orOS Drive is not running")
 
 // driveCall sends one request to the running Drive app.
 func driveCall(method, path string, body any, out any) error {
+	return driveCallWait(method, path, body, out, 3*time.Second)
+}
+
+// driveCallWait is driveCall with its own time limit. A refused call
+// returns Drive's own error word ("pair-other", "nofit", …).
+func driveCallWait(method, path string, body any, out any, wait time.Duration) error {
 	b, err := os.ReadFile(filepath.Join(driveConfigDir(), "instance.json"))
 	if err != nil {
 		return errDriveOff
@@ -207,12 +215,22 @@ func driveCall(method, path string, body any, out any) error {
 		req.Header.Set("X-OD", "1")
 		req.Header.Set("Content-Type", "application/json")
 	}
-	res, err := (&http.Client{Timeout: 3 * time.Second}).Do(req)
+	res, err := (&http.Client{Timeout: wait}).Do(req)
 	if err != nil {
+		var ne net.Error
+		if errors.As(err, &ne) && ne.Timeout() {
+			return errors.New("drive-timeout") // it runs, but did not answer in time
+		}
 		return errDriveOff
 	}
 	defer res.Body.Close()
 	if res.StatusCode != 200 {
+		var e struct {
+			Error string `json:"error"`
+		}
+		if json.NewDecoder(io.LimitReader(res.Body, 1<<16)).Decode(&e) == nil && e.Error != "" {
+			return errors.New(e.Error)
+		}
 		return fmt.Errorf("orOS Drive: %s", res.Status)
 	}
 	if out != nil {
