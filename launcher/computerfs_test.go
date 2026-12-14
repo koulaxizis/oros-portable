@@ -375,8 +375,14 @@ func TestFSMountGoesThroughHelper(t *testing.T) {
 	if code != 200 || m["path"] != "/disks/STICK" || strings.Join(got, " ") != "mount --dev /dev/sdb1" {
 		t.Fatalf("%d %v %v", code, m, got)
 	}
-	if _, code := w.op(opRequest{Op: "mount", Dev: "/dev/sdb1; rm -rf /"}); code != 400 {
-		t.Fatalf("bad device %d", code)
+	for _, bad := range []string{"/dev/sdb1; rm -rf /", "mtp:1-2;x", "mtp:../x", "mtp:"} {
+		if _, code := w.op(opRequest{Op: "mount", Dev: bad}); code != 400 {
+			t.Fatalf("bad device %q %d", bad, code)
+		}
+	}
+	// A phone on orOS USB opens the same way (oros-usb phones.go).
+	if _, code := w.op(opRequest{Op: "mount", Dev: "mtp:3-1.4"}); code != 200 || strings.Join(got, " ") != "mount --dev mtp:3-1.4" {
+		t.Fatalf("phone %d %v", code, got)
 	}
 	if rec := w.req("GET", fsPrefix+"disks", nil); rec.Code != 200 || !strings.Contains(rec.Body.String(), "sdb1") {
 		t.Fatalf("disks %d %s", rec.Code, rec.Body.String())
