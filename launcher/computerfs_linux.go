@@ -297,7 +297,9 @@ func (c *computerFS) purge(vroot, id string) error {
 
 // ---------- disks (oros-system) ----------
 
-var devPath = regexp.MustCompile(`^/dev/[a-z0-9]+$`)
+// devPath is a partition ("/dev/sdb1") or, on orOS USB, an Android phone
+// by its USB port ("mtp:1-2", oros-usb phones.go).
+var devPath = regexp.MustCompile(`^(/dev/[a-z0-9]+|mtp:[0-9]+-[0-9]+(\.[0-9]+)*)$`)
 
 func (c *computerFS) diskList() (json.RawMessage, error) {
 	if c.helper == "" {
