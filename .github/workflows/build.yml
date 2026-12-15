@@ -235,8 +235,13 @@ jobs:
     # orOS for Mac (launcher/macos.go): orOS.app in a .dmg and a .zip,
     # ad-hoc signed (no Apple Developer account). Nobody on the team has a
     # Mac, so this runner's tests are the whole check (scripts/test-mac.sh).
+    # Mac is best effort: when GitHub has no macOS runner free ("not acquired
+    # by Runner of type hosted"), main must not turn red. For a release that
+    # misses its .dmg, re-run this job alone; it uploads with --clobber.
     needs: package
     runs-on: macos-15
+    continue-on-error: true
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
