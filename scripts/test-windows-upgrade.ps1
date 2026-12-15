@@ -7,7 +7,9 @@
 #   - "no-auto-update" (written by the old setup, task autoupdate off) and
 #     the Run value (task autostart on) are kept,
 #   - the program is the new one (installed, served shell.js), with one
-#     uninstall entry, and the tray comes back (/RELAUNCH=tray).
+#     uninstall entry, and the tray comes back (/RELAUNCH=tray),
+#   - a setup run with winget's arguments over the running tray closes
+#     it and finishes (CloseApplications=force).
 # Run after test-windows-setup.ps1 (which leaves orOS uninstalled).
 # Needs gh with GH_TOKEN.
 param([Parameter(Mandatory)] [string] $Setup)
@@ -121,6 +123,14 @@ $entry = Get-ItemProperty $uninstKey -ErrorAction SilentlyContinue
 if (-not $entry -or $entry.DisplayVersion -ne $newVer) { throw "Add or remove programs shows '$($entry.DisplayVersion)', not $newVer" }
 if (@(Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' | Where-Object { $_.GetValue('DisplayName') -eq 'orOS' }).Count -ne 1) { throw 'more than one orOS in Add or remove programs' }
 Write-Host 'ok: settings kept (automatic updates off, start with Windows on), one orOS in Add or remove programs'
+
+# winget installs over a running orOS with its own arguments (the tray
+# from the upgrade above still runs): the setup must close it and finish.
+$p = Start-Process $Setup -ArgumentList '/SP-', '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LOG=upgrade-winget.log' -PassThru
+if (-not $p.WaitForExit(600000)) { Get-Content upgrade-winget.log -Tail 30 -ErrorAction SilentlyContinue; throw 'the winget-style setup did not finish in 10 minutes' }
+if ($p.ExitCode) { Get-Content upgrade-winget.log -Tail 30; throw "the winget-style setup over a running orOS exited with $($p.ExitCode)" }
+Test-Marks 'by the winget-style setup'
+Write-Host 'ok: a winget-style setup closes a running orOS and finishes'
 
 Stop-OrOS
 $u = Start-Process (Join-Path $app 'unins000.exe') -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru

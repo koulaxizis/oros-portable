@@ -49,7 +49,12 @@ LicenseFile=files\LICENSES\orOS-Portable-MIT.txt
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
-CloseApplications=yes
+; force: a silent install (winget, Scoop) over a running orOS closes it
+; even when the tray, the browser or orOS Bridge do not answer the
+; Restart Manager. With "yes" such a setup ends with code 5 and changes
+; nothing, because the suppressed "could not close" message defaults to
+; Abort (winget PR koulaxizis.orOS 0.12.0, 2026-12-15).
+CloseApplications=force
 ; Tell Explorer to refresh its icon cache after install and uninstall
 ; (SHChangeNotify SHCNE_ASSOCCHANGED): the exe keeps its path, so without
 ; it Start menu, desktop and taskbar can keep showing the old logo.
