@@ -116,6 +116,7 @@ type claudeRepoFake struct {
 	// detached is set (Anthropic's repository since December 2026)
 	release, releaseGpg []byte
 	detached            bool
+	both                bool // InRelease and Release with Release.gpg
 	served              map[string]int
 }
 
@@ -139,11 +140,11 @@ func (r *claudeRepoFake) serve(t *testing.T) {
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, q *http.Request) {
 		r.served[q.URL.Path]++
 		switch {
-		case q.URL.Path == "/claude-desktop/apt/stable/dists/stable/InRelease" && !r.detached:
+		case q.URL.Path == "/claude-desktop/apt/stable/dists/stable/InRelease" && (!r.detached || r.both):
 			w.Write(r.inRelease)
-		case q.URL.Path == "/claude-desktop/apt/stable/dists/stable/Release" && r.detached:
+		case q.URL.Path == "/claude-desktop/apt/stable/dists/stable/Release" && (r.detached || r.both):
 			w.Write(r.release)
-		case q.URL.Path == "/claude-desktop/apt/stable/dists/stable/Release.gpg" && r.detached && r.releaseGpg != nil:
+		case q.URL.Path == "/claude-desktop/apt/stable/dists/stable/Release.gpg" && (r.detached || r.both) && r.releaseGpg != nil:
 			w.Write(r.releaseGpg)
 		case q.URL.Path == "/claude-desktop/apt/stable/dists/stable/main/binary-amd64/Packages.gz":
 			w.Write(r.packagesGz)
@@ -238,6 +239,35 @@ func TestClaudeLauncherFetchReleaseGpg(t *testing.T) {
 	repo.releaseGpg = nil
 	if err := claudeFetch(func(string, int) {}); err == nil || !strings.Contains(err.Error(), "not signed") || claudeVersion() != "" {
 		t.Fatalf("unsigned: %v", err)
+	}
+}
+
+// Since 2026-12-16 Anthropic serves an InRelease whose signature does not
+// check out (gpg: "BAD signature") beside a good Release.gpg: the good
+// pair is used, and a bad InRelease with no good pair is still refused.
+func TestClaudeLauncherInReleaseWithABadSignature(t *testing.T) {
+	e, _ := claudeKey(t)
+	home := filepath.Join(t.TempDir(), "oros-claude")
+	old := claudeHome
+	claudeHome = func() string { return home }
+	t.Cleanup(func() { claudeHome = old })
+	oldArch := claudeArch
+	claudeArch = "amd64"
+	t.Cleanup(func() { claudeArch = oldArch })
+
+	repo := newClaudeRepo(t, e, fakeClaudeDeb(t, "1.0.0"), "1.0.0")
+	repo.both = true
+	repo.inRelease = bytes.Replace(repo.inRelease, []byte("Suite: stable"), []byte("Suite: stabl3"), 1)
+	repo.serve(t)
+	mustC(t, claudeFetch(func(string, int) {}))
+	if v := claudeVersion(); v != "1.0.0" {
+		t.Fatalf("version %q", v)
+	}
+	mustC(t, claudeUninstall())
+
+	repo.release = append(append([]byte{}, repo.release...), []byte("Label: changed\n")...)
+	if err := claudeFetch(func(string, int) {}); err == nil || !strings.Contains(err.Error(), "signature check failed") || claudeVersion() != "" {
+		t.Fatalf("bad InRelease and changed Release: %v", err)
 	}
 }
 
