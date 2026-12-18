@@ -321,29 +321,50 @@ func claudeKeys(b []byte) (openpgp.EntityList, error) {
 // claudeIndex returns the signed text of the repository's Release file.
 // It reads InRelease (the Release text with its signature inside) like
 // apt does first; a repository that does not serve InRelease (Anthropic's
-// since December 2026, CLAUDE-REL) is read like apt does then: Release
-// and its detached signature Release.gpg. Either way nothing is used
+// in early December 2026, CLAUDE-REL) is read like apt does then: Release
+// and its detached signature Release.gpg. An InRelease whose signature
+// does not check out falls back to Release and Release.gpg too: since
+// 2026-12-16 Anthropic serves an InRelease with a bad signature (gpg says
+// "BAD signature" too) beside a Release.gpg that is good, so Claude
+// desktop could not be installed or updated. Either way nothing is used
 // unless Anthropic's pinned key signed it.
 func claudeIndex(repo, keyring string) ([]byte, error) {
 	var ir bytes.Buffer
 	err := claudeGet(repo+"/dists/stable/InRelease", claudeMaxIndex, &ir, nil)
-	if err == nil {
-		block, _ := clearsign.Decode(ir.Bytes())
-		if block == nil {
-			return nil, errors.New("the repository's InRelease is not signed")
-		}
-		sig, err := io.ReadAll(block.ArmoredSignature.Body)
-		if err != nil {
-			return nil, fmt.Errorf("the repository's InRelease signature: %v", err)
-		}
-		if err := claudeVerify(block.Bytes, sig, keyring); err != nil {
+	if err != nil {
+		if !errors.Is(err, errClaudeNotFound) {
 			return nil, err
 		}
-		return block.Plaintext, nil
+		return claudeIndexDetached(repo, keyring)
 	}
-	if !errors.Is(err, errClaudeNotFound) {
+	text, inErr := claudeInRelease(ir.Bytes(), keyring)
+	if inErr == nil {
+		return text, nil
+	}
+	if text, err := claudeIndexDetached(repo, keyring); err == nil {
+		return text, nil
+	}
+	return nil, inErr
+}
+
+// claudeInRelease checks a clear-signed InRelease and returns its text.
+func claudeInRelease(b []byte, keyring string) ([]byte, error) {
+	block, _ := clearsign.Decode(b)
+	if block == nil {
+		return nil, errors.New("the repository's InRelease is not signed")
+	}
+	sig, err := io.ReadAll(block.ArmoredSignature.Body)
+	if err != nil {
+		return nil, fmt.Errorf("the repository's InRelease signature: %v", err)
+	}
+	if err := claudeVerify(block.Bytes, sig, keyring); err != nil {
 		return nil, err
 	}
+	return block.Plaintext, nil
+}
+
+// claudeIndexDetached reads Release and checks it with Release.gpg.
+func claudeIndexDetached(repo, keyring string) ([]byte, error) {
 	var rel, sig bytes.Buffer
 	if err := claudeGet(repo+"/dists/stable/Release", claudeMaxIndex, &rel, nil); err != nil {
 		return nil, err
