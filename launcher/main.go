@@ -84,6 +84,11 @@ func main() {
 		appendLog(lay.data)
 		os.Exit(aiMain(lay, os.Args[2:]))
 	}
+	if len(os.Args) > 1 && os.Args[1] == "power-wait" {
+		// Shut down later: the waiter the System host started (powerat.go).
+		appendLog(lay.data)
+		os.Exit(powerWaitMain(lay, os.Args[2:], time.Sleep))
+	}
 	if len(os.Args) > 1 && os.Args[1] == "update-stage" {
 		appendLog(lay.data)
 		stageUpdate(lay)

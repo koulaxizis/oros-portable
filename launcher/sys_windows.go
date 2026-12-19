@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+	"time"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -273,3 +274,27 @@ func detach(name string, args ...string) error {
 func killTree(p *os.Process) {
 	_ = hidden("taskkill.exe", "/T", "/F", "/PID", strconv.Itoa(p.Pid)).Run()
 }
+
+// bootMark is the minute this computer started (now less its uptime);
+// sameBoot allows one minute either way (powerat.go).
+var procTick64 = kernel32Sys.NewProc("GetTickCount64")
+
+func bootMark() string {
+	ms, _, _ := procTick64.Call()
+	up := time.Duration(ms) * time.Millisecond
+	return strconv.FormatInt(time.Now().Add(-up).Unix()/60, 10)
+}
+
+var procPwrCaps = powrprof.NewProc("GetPwrCapabilities")
+
+// canHibernate: SYSTEM_POWER_CAPABILITIES says S4 is there and the
+// hibernation file exists (not powercfg /a: its text is translated).
+func canHibernate() bool {
+	var caps [128]byte
+	if r, _, _ := procPwrCaps.Call(uintptr(unsafe.Pointer(&caps[0]))); r == 0 {
+		return false
+	}
+	return caps[6] != 0 && caps[8] != 0 // SystemS4, HiberFilePresent
+}
+
+func hibernate() error { return hidden("shutdown.exe", "/h").Run() }

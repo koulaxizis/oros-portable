@@ -151,3 +151,7 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(v)
 }
+
+func bootMark() string   { return "" }
+func canHibernate() bool { return false }
+func hibernate() error   { return errUnsupported }

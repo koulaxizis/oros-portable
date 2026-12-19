@@ -178,3 +178,20 @@ func killTree(p *os.Process) {
 	time.Sleep(3 * time.Second)
 	_ = p.Kill()
 }
+
+// bootMark names this boot of the computer (power-at timers from another
+// boot are dropped, powerat.go).
+func bootMark() string {
+	b, _ := os.ReadFile("/proc/sys/kernel/random/boot_id")
+	return strings.TrimSpace(string(b))
+}
+
+// canHibernate: logind says hibernate works without asking for a
+// password ("yes"); "challenge", "no" and "na" keep it out of the menu.
+func canHibernate() bool {
+	out, err := exec.Command("busctl", "call", "org.freedesktop.login1", "/org/freedesktop/login1",
+		"org.freedesktop.login1.Manager", "CanHibernate").Output()
+	return err == nil && strings.TrimSpace(string(out)) == `s "yes"`
+}
+
+func hibernate() error { return exec.Command("systemctl", "hibernate").Run() }
