@@ -297,6 +297,10 @@ type sysRequest struct {
 	// Kind is the action of power.at: off, reboot, sleep or hibernate
 	// (powerat.go); Value its delay in seconds.
 	Kind string `json:"kind,omitempty"`
+	// Awake and Job come with the ping: orOS's Keep awake is on, or a
+	// long orOS job runs (awake.go).
+	Awake bool `json:"awake,omitempty"`
+	Job   bool `json:"job,omitempty"`
 }
 
 type sysReply map[string]any
@@ -385,6 +389,7 @@ func handleSys(lay layout, req sysRequest) sysReply {
 	switch req.Cmd {
 	case "ping":
 		touch(filepath.Join(lay.data, pingFile))
+		awakeWish(lay, awakeMode(req.Awake, req.Job))
 		// orOS Bridge's open pairing code, shown over orOS (bridge.go)
 		if c := bridgeCode(lay); c != "" {
 			return ok(sysReply{"bridgeCode": c})
