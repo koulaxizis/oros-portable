@@ -16,6 +16,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -445,14 +446,44 @@ func browserArgs(profile, url string, extra ...string) []string {
 		"--no-first-run",
 		"--no-default-browser-check",
 		"--disable-sync",
-		"--disable-background-networking",
 		"--disable-features=Translate,MediaRouter,OptimizationHints",
+	}
+	// Add-ons the system's managed policy installs (orOS USB's
+	// ExtensionInstallForcelist: Proton VPN and the others the person
+	// ticked) are fetched by background networking; with it off they never
+	// installed (failure_reason 24, beta.14 live test).
+	if !forcedAddons() {
+		args = append(args, "--disable-background-networking")
 	}
 	if runtime.GOOS == "linux" {
 		args = append(args, "--password-store=basic")
 	}
 	args = append(args, extra...)
 	return joinExtensions(append(args, extraArgs()...))
+}
+
+// policyDir is where Chromium reads managed policies on Linux.
+var policyDir = "/etc/chromium/policies/managed"
+
+// forcedAddons: a managed policy asks Chromium to install add-ons.
+var forcedAddons = func() bool {
+	if runtime.GOOS != "linux" {
+		return false
+	}
+	files, _ := filepath.Glob(filepath.Join(policyDir, "*.json"))
+	for _, f := range files {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			continue
+		}
+		var p struct {
+			Forced []string `json:"ExtensionInstallForcelist"`
+		}
+		if json.Unmarshal(b, &p) == nil && len(p.Forced) > 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // extraArgs lets tests add flags such as --headless=new.
