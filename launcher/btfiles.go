@@ -5,14 +5,18 @@ package main
 // does the sending through obexd ("oros-system bt devices | send | sends",
 // oros-usb system/obex.go); everywhere else GET bluetooth answers 404 and
 // Files shows nothing. Only paired devices, only regular files of the
-// computer's own places.
+// computer's own places, or (PUT btsend) one file of the orOS disk that
+// orOS hands over.
 
 import (
 	"encoding/json"
+	"io"
 	"net/http"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
+	"time"
 )
 
 var btMac = regexp.MustCompile(`^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$`)
@@ -84,4 +88,87 @@ func (c *computerFS) btSend(req opRequest) (map[string]any, error) {
 	}
 	_ = json.Unmarshal(raw, &r)
 	return map[string]any{"ok": true, "id": r.ID}, nil
+}
+
+// btOutMax is the biggest file orOS can hand over from its own disk.
+const btOutMax = 1 << 30
+
+// btOutDir holds files of the orOS disk on their way to a phone; the
+// helper removes each one when its send ends (bt send --remove).
+func btOutDir() (string, error) {
+	dir, err := os.UserCacheDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "oros-bt-out"), nil
+}
+
+// btPut is PUT btsend?dev=&name=: a file of the orOS disk (the request
+// body) goes to the paired device. It is kept under btOutDir only until
+// the send ends; leftovers older than a day are cleared first.
+func (c *computerFS) btPut(w http.ResponseWriter, r *http.Request) {
+	if !c.bt || c.helper == "" {
+		writeErr(w, errNotFound)
+		return
+	}
+	q := r.URL.Query()
+	dev, name := q.Get("dev"), q.Get("name")
+	if !btMac.MatchString(dev) || name == "" || name == "." || name == ".." ||
+		strings.ContainsAny(name, "/\\\x00") || len(name) > 255 {
+		writeErr(w, errBadPath)
+		return
+	}
+	if r.ContentLength > btOutMax {
+		writeErr(w, fsErr(http.StatusRequestEntityTooLarge, "toobig", "files over 1 GB are not sent over Bluetooth"))
+		return
+	}
+	base, err := btOutDir()
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	if old, _ := os.ReadDir(base); len(old) > 0 {
+		for _, e := range old {
+			if fi, err := e.Info(); err == nil && time.Since(fi.ModTime()) > 24*time.Hour {
+				_ = os.RemoveAll(filepath.Join(base, e.Name()))
+			}
+		}
+	}
+	if err := os.MkdirAll(base, 0o700); err != nil {
+		writeErr(w, err)
+		return
+	}
+	dir, err := os.MkdirTemp(base, "s")
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	dst := filepath.Join(dir, name)
+	f, err := os.OpenFile(dst, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	if err == nil {
+		var n int64
+		n, err = io.Copy(f, io.LimitReader(r.Body, btOutMax+1))
+		if cerr := f.Close(); err == nil {
+			err = cerr
+		}
+		if err == nil && n > btOutMax {
+			err = fsErr(http.StatusRequestEntityTooLarge, "toobig", "files over 1 GB are not sent over Bluetooth")
+		}
+	}
+	if err != nil {
+		_ = os.RemoveAll(dir)
+		writeErr(w, err)
+		return
+	}
+	raw, err := c.btJSON("send", "--mac", dev, "--path", dst, "--remove")
+	if err != nil {
+		_ = os.RemoveAll(dir)
+		writeErr(w, err)
+		return
+	}
+	var res struct {
+		ID string `json:"id"`
+	}
+	_ = json.Unmarshal(raw, &res)
+	writeJSON(w, 200, map[string]any{"ok": true, "id": res.ID})
 }

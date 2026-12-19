@@ -804,6 +804,8 @@ func (c *computerFS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write(l)
+	case name == "btsend" && r.Method == http.MethodPut:
+		c.btPut(w, r)
 	case name == "bluetooth" && r.Method == http.MethodGet:
 		res, err := c.btStatus()
 		if err != nil {

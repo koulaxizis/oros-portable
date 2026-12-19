@@ -72,6 +72,7 @@ On [orOS USB](https://github.com/koulaxizis/oros-usb) (the live stick and orOS i
 | `GET trash`, `GET disks` | the Trash items, the disks that can be opened |
 | `GET bluetooth` | orOS USB only (404 elsewhere): `{devices, sends}`, the paired devices and the files sent in the last minutes (`oros-system bt devices`, `bt sends`) |
 | `POST op` `{op: "btsend", path, dev}` | orOS USB only: sends one file to the paired device whose address is `dev` (`oros-system bt send`; 409 `bt` with the reason when it cannot go) |
+| `PUT btsend?dev=&name=` | orOS USB only: sends the request body (a file of the orOS disk, up to 1 GB) as `name`; it is kept in `~/.cache/oros-bt-out` only until the send ends (`oros-system bt send --remove`) |
 
 **`under=<folder>` (orOS local folders for Claude, LOCAL-1):** on `list`, `stat` and `raw` (GET and PUT) the path must be that folder or inside it (else 403 `notAllowedRoot`), and neither the folder nor any existing part below it may be a symbolic link or a junction (403 `link`); listings leave links out, and a PUT never replaces a file even with `replace=1`. Any other call with `under` is refused. orOS sends it for every read and write of a folder the owner opened for Claude.
 

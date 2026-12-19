@@ -5,6 +5,8 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"net/url"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -75,5 +77,37 @@ func TestFilesGoToAPhoneThroughTheHelper(t *testing.T) {
 	}
 	if r, code := w.op(opRequest{Op: "btsend", Path: "/home/Documents/a.txt", Dev: "44:CB:AD:83:7E:2F"}); code != 409 || r["message"] != "the device is not paired" {
 		t.Fatalf("helper error %d %v", code, r)
+	}
+
+	// A file of the orOS disk: kept only for the send, the helper removes it.
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	var got []string
+	w.c.run = func(args ...string) (string, error) {
+		got = args
+		return `{"id":"k2"}`, nil
+	}
+	rec = w.req("PUT", fsPrefix+"btsend?dev=44:CB:AD:83:7E:2F&name="+url.QueryEscape("Σημειώσεις.pdf"), strings.NewReader("pdf bytes"))
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"k2"`) {
+		t.Fatalf("put %d %s", rec.Code, rec.Body)
+	}
+	if len(got) != 7 || got[6] != "--remove" || filepath.Base(got[5]) != "Σημειώσεις.pdf" {
+		t.Fatalf("helper got %v", got)
+	}
+	out, _ := btOutDir()
+	if !strings.HasPrefix(got[5], out+string(filepath.Separator)) {
+		t.Fatalf("kept outside its folder: %s", got[5])
+	}
+	if b, err := os.ReadFile(got[5]); err != nil || string(b) != "pdf bytes" {
+		t.Fatalf("kept %q %v", b, err)
+	}
+	got = nil
+	for _, q := range []string{"dev=44:CB:AD:83:7E:2F&name=..", "dev=44:CB:AD:83:7E:2F&name=", "dev=44:CB:AD:83:7E:2F&name=a%2Fb", "dev=nope&name=ok.txt"} {
+		bad := q
+		if rec := w.req("PUT", fsPrefix+"btsend?"+q, strings.NewReader("x")); rec.Code == 200 {
+			t.Fatalf("%s passed", bad)
+		}
+	}
+	if got != nil {
+		t.Fatalf("the helper was asked: %v", got)
 	}
 }
