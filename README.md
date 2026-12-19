@@ -68,8 +68,10 @@ On [orOS USB](https://github.com/koulaxizis/oros-usb) (the live stick and orOS i
 | `GET list?path=`, `GET stat?path=` | folder entries `{name, path, dir, size, mtime}` |
 | `GET raw?path=` | the file (Range requests for video and audio); `X-Oros-MTime` |
 | `PUT raw?path=[&replace=1][&ifmtime=ms]` | write the request body |
-| `POST op` `{op, path, to, root, id, dev}` | `mkdir`, `rename`, `copy`, `move`, `trash`, `restore`, `purge`, `mount`, `unmount`, `recyclebin` (Windows) |
+| `POST op` `{op, path, to, root, id, dev}` | `mkdir`, `rename`, `copy`, `move`, `trash`, `restore`, `purge`, `mount`, `unmount`, `recyclebin` (Windows), `btsend` (below) |
 | `GET trash`, `GET disks` | the Trash items, the disks that can be opened |
+| `GET bluetooth` | orOS USB only (404 elsewhere): `{devices, sends}`, the paired devices and the files sent in the last minutes (`oros-system bt devices`, `bt sends`) |
+| `POST op` `{op: "btsend", path, dev}` | orOS USB only: sends one file to the paired device whose address is `dev` (`oros-system bt send`; 409 `bt` with the reason when it cannot go) |
 
 **`under=<folder>` (orOS local folders for Claude, LOCAL-1):** on `list`, `stat` and `raw` (GET and PUT) the path must be that folder or inside it (else 403 `notAllowedRoot`), and neither the folder nor any existing part below it may be a symbolic link or a junction (403 `link`); listings leave links out, and a PUT never replaces a file even with `replace=1`. Any other call with `under` is refused. orOS sends it for every read and write of a folder the owner opened for Claude.
 
