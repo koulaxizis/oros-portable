@@ -1,3 +1,5 @@
+//go:build linux || windows
+
 package main
 
 // Files over Bluetooth (BT-FILES, Chris 2026-12-19): orOS Files ›
