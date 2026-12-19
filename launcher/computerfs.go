@@ -95,6 +95,8 @@ type computerFS struct {
 	homes func() string
 	// driveCLI finds the orosdrive program (drive.go driveExe); nil: none.
 	driveCLI func() string
+	// bt: the helper sends files over Bluetooth (orOS USB, btfiles.go).
+	bt bool
 
 	mu     sync.Mutex
 	writes map[string]int // active writes per disk, so a disk is not taken away mid-write
@@ -127,6 +129,7 @@ func newComputerFSFromEnv() *computerFS {
 		c.consent = newFSConsent(lay, true)
 		c.homes = func() string { return userHome(home, lay.data) }
 		c.driveCLI = func() string { return driveExe(lay) }
+		c.bt = true
 		return c
 	}
 	exe, err := os.Executable()
@@ -801,6 +804,16 @@ func (c *computerFS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write(l)
+	case name == "btsend" && r.Method == http.MethodPut:
+		c.btPut(w, r)
+	case name == "bluetooth" && r.Method == http.MethodGet:
+		res, err := c.btStatus()
+		if err != nil {
+			writeErr(w, err)
+			return
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		writeJSON(w, 200, res)
 	case name == "op" && r.Method == http.MethodPost:
 		c.op(w, r)
 	default:
@@ -991,6 +1004,8 @@ func (c *computerFS) do(req opRequest) (map[string]any, error) {
 			return nil, err
 		}
 		return ok, nil
+	case "btsend":
+		return c.btSend(req)
 	case "recyclebin":
 		// Windows: items go to the Recycle Bin and come back from there.
 		if err := openRecycleBin(); err != nil {
