@@ -294,6 +294,16 @@ type sysRequest struct {
 	Text string `json:"text,omitempty"`
 	// Theme is orOS's light or dark (theme.set; theme.go).
 	Theme string `json:"theme,omitempty"`
+	// Kind is the action of power.at: off, reboot, sleep or hibernate
+	// (powerat.go); Value its delay in seconds.
+	Kind string `json:"kind,omitempty"`
+	// Awake and Job come with the ping: orOS's Keep awake is on, or a
+	// long orOS job runs (awake.go).
+	Awake bool `json:"awake,omitempty"`
+	Job   bool `json:"job,omitempty"`
+	// Cats are Free up space category ids (clean.go); the host builds
+	// every path itself.
+	Cats []string `json:"cats,omitempty"`
 }
 
 type sysReply map[string]any
@@ -382,6 +392,7 @@ func handleSys(lay layout, req sysRequest) sysReply {
 	switch req.Cmd {
 	case "ping":
 		touch(filepath.Join(lay.data, pingFile))
+		awakeWish(lay, awakeMode(req.Awake, req.Job))
 		// orOS Bridge's open pairing code, shown over orOS (bridge.go)
 		if c := bridgeCode(lay); c != "" {
 			return ok(sysReply{"bridgeCode": c})
@@ -411,6 +422,33 @@ func handleSys(lay layout, req sysRequest) sysReply {
 			return sysFail(err)
 		}
 		return ok(nil)
+	case "power.at":
+		// Shut down later (powerat.go): an action from a fixed set and
+		// seconds; the waiter runs it.
+		p, err := powerAtSchedule(lay, req.Kind, req.Value)
+		if err != nil {
+			return sysFail(err)
+		}
+		return powerAtReply(p, true)
+	case "power.cancel":
+		if err := powerAtCancel(lay); err != nil {
+			return sysFail(err)
+		}
+		return powerAtReply(powerAt{}, false)
+	case "clean.cats":
+		// Free up space (clean.go): what this computer offers.
+		return ok(sysReply{"cats": cleanAvailable()})
+	case "clean.scan", "clean.run":
+		if len(req.Cats) == 0 || len(req.Cats) > len(cleanOrder) {
+			return sysFail(errors.New("no categories"))
+		}
+		if req.Cmd == "clean.scan" {
+			return cleanScan(lay, req.Cats)
+		}
+		return cleanRun(lay, req.Cats)
+	case "power.timer":
+		p, on := powerAtStatus(lay)
+		return powerAtReply(p, on)
 	case "window.mode":
 		// bg.js has already changed the window; this keeps the choice.
 		if req.Mode != "fullscreen" && req.Mode != "window" {
@@ -467,12 +505,13 @@ func sysStatus(lay layout, p platformOps) sysReply {
 			// Parts the extension shows; the rest stays hidden.
 			"sound": true, "screen": true, "power": true, "sleep": true,
 			"exit": true, "window": true, "report": true,
-			"update": true,                                       // installed copies too (sysupdate.go)
-			"web":    webBrowser(lay) != "",                      // the Internet window (sysweb.go)
-			"tor":    webBrowser(lay) != "" && torAvailable(lay), // tor.go
-			"ai":     aiAvailable(lay),                           // ai.go
-			"claude": claudeAvailable(lay),                       // claude.go
-			"bio":    bioPlatform.kind() != "",                   // lockbio.go
+			"update":  true,                                                 // installed copies too (sysupdate.go)
+			"web":     webBrowser(lay) != "",                                // the Internet window (sysweb.go)
+			"tor":     webBrowser(lay) != "" && torAvailable(lay),           // tor.go
+			"ai":      aiAvailable(lay),                                     // ai.go
+			"claude":  claudeAvailable(lay),                                 // claude.go
+			"bio":     bioPlatform.kind() != "",                             // lockbio.go
+			"powerAt": runtime.GOOS == "windows" || runtime.GOOS == "linux", // Shut down later (powerat.go)
 		},
 	}
 	if v, m, ok := p.volume(); ok {
