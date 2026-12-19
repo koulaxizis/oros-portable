@@ -73,6 +73,7 @@ func awakeWish(lay layout, mode string) {
 		_ = os.Remove(p)
 		return
 	}
+	_ = os.MkdirAll(lay.data, 0o755)
 	if b, err := os.ReadFile(p); err != nil || string(b) != mode {
 		_ = writeFileAtomic(p, []byte(mode))
 	}

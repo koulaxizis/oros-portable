@@ -301,6 +301,9 @@ type sysRequest struct {
 	// long orOS job runs (awake.go).
 	Awake bool `json:"awake,omitempty"`
 	Job   bool `json:"job,omitempty"`
+	// Cats are Free up space category ids (clean.go); the host builds
+	// every path itself.
+	Cats []string `json:"cats,omitempty"`
 }
 
 type sysReply map[string]any
@@ -432,6 +435,17 @@ func handleSys(lay layout, req sysRequest) sysReply {
 			return sysFail(err)
 		}
 		return powerAtReply(powerAt{}, false)
+	case "clean.cats":
+		// Free up space (clean.go): what this computer offers.
+		return ok(sysReply{"cats": cleanAvailable()})
+	case "clean.scan", "clean.run":
+		if len(req.Cats) == 0 || len(req.Cats) > len(cleanOrder) {
+			return sysFail(errors.New("no categories"))
+		}
+		if req.Cmd == "clean.scan" {
+			return cleanScan(lay, req.Cats)
+		}
+		return cleanRun(lay, req.Cats)
 	case "power.timer":
 		p, on := powerAtStatus(lay)
 		return powerAtReply(p, on)
