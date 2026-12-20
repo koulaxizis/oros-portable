@@ -458,6 +458,9 @@ func handleSys(lay layout, req sysRequest) sysReply {
 			return sysFail(err)
 		}
 		return ok(nil)
+	case "sysinfo":
+		// The Computer card in orOS Settings › Device (sysinfo.go).
+		return sysInfoReply()
 	case "report":
 		f, err := writeSysReport(lay, p.downloads(), req.Web)
 		if err != nil {
@@ -512,6 +515,7 @@ func sysStatus(lay layout, p platformOps) sysReply {
 			"claude":  claudeAvailable(lay),                                 // claude.go
 			"bio":     bioPlatform.kind() != "",                             // lockbio.go
 			"powerAt": runtime.GOOS == "windows" || runtime.GOOS == "linux", // Shut down later (powerat.go)
+			"sysinfo": true,                                                 // the Computer card (sysinfo.go)
 		},
 	}
 	if v, m, ok := p.volume(); ok {
