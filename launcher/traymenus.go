@@ -247,3 +247,45 @@ func mediaOpenTitle(app string) string {
 	}
 	return word("Open Music", "Άνοιγμα Μουσικής", "Musik öffnen")
 }
+
+// gateMenu: a line at the top of the menu while Claude cannot reach this
+// orOS (gatebeat.go, GATE-ALIVE); a click opens orOS, which reconnects.
+func (t *trayApp) gateMenu() {
+	m := systray.AddMenuItem("", "")
+	m.Hide()
+	tip := word("orOS: add or search", "orOS: προσθήκη ή αναζήτηση", "orOS: hinzufügen oder suchen")
+	var mu sync.Mutex
+	shown := false
+	refresh := func() {
+		mu.Lock()
+		defer mu.Unlock()
+		bad, since := gateBeats.down()
+		if bad {
+			m.SetTitle(gateDownTitle(since))
+			m.SetTooltip(gateDownBody())
+			systray.SetTooltip(gateDownTitle(since))
+			m.Show()
+			shown = true
+		} else if shown {
+			m.Hide()
+			systray.SetTooltip(tip)
+			shown = false
+		}
+		gateBeats.check()
+	}
+	gateBeats.mu.Lock()
+	gateBeats.onSet = refresh
+	gateBeats.note = gateNote
+	gateBeats.mu.Unlock()
+	go func() {
+		for !t.quitting.Load() { // a page that went quiet shows here without a new beat
+			time.Sleep(menuEvery)
+			refresh()
+		}
+	}()
+	go func() {
+		for range m.ClickedCh {
+			t.open(mainURLFor(""))
+		}
+	}()
+}

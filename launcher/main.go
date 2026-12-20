@@ -401,6 +401,10 @@ func newDirHandler(dir func() string) http.Handler {
 			streamHub.ServeHTTP(w, r) // station streams, readable for orOS (stream.go)
 			return
 		}
+		if r.URL.Path == gateBeatPath {
+			gateBeats.ServeHTTP(w, r) // the Gate's link, for the tray (gatebeat.go)
+			return
+		}
 		if r.URL.Path == notifyPath {
 			notifAPI.ServeHTTP(w, r) // orOS notifications on the computer (osnotify.go)
 			return

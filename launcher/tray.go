@@ -112,6 +112,7 @@ func (t *trayApp) ready() {
 	if runtime.GOOS != "darwin" {
 		systray.SetOnTapped(t.openQuick)
 	}
+	t.gateMenu() // GATE-ALIVE: «Claude cannot reach orOS» while it cannot (gatebeat.go)
 	quick := systray.AddMenuItem(word("Add or search", "Προσθήκη ή αναζήτηση", "Hinzufügen oder suchen"), "")
 	open := systray.AddMenuItem(word("Open orOS", "Άνοιγμα orOS", "orOS öffnen"), "")
 	swap := systray.AddMenuItem(word("Switch user", "Αλλαγή χρήστη", "Benutzer wechseln"), "")
