@@ -111,6 +111,7 @@ func main() {
 		cmd = os.Args[1]
 	}
 	setupLog(lay.data, logName(cmd))
+	packsAPI.setDir(filepath.Join(lay.data, "packs")) // offline packs, one copy for every profile (packs.go)
 	defer unregisterHost()
 	switch cmd {
 	case "", "run":
@@ -398,6 +399,10 @@ func newDirHandler(dir func() string) http.Handler {
 			fsAPI.ServeHTTP(w, r)
 			return
 		}
+		if strings.HasPrefix(r.URL.Path, packsPrefix) {
+			packsAPI.ServeHTTP(w, r) // offline packs on the stick (packs.go)
+			return
+		}
 		if r.URL.Path == mediaPath {
 			mediaHub.ServeHTTP(w, r) // what plays, for the tray menu (media.go)
 			return
@@ -444,6 +449,7 @@ func newDirHandler(dir func() string) http.Handler {
 			}
 			mailAPI.setCookie(w)
 			streamHub.setCookie(w)
+			packsAPI.setCookie(w)
 		}
 		http.FileServer(http.Dir(dir())).ServeHTTP(w, r)
 	})
