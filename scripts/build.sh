@@ -65,6 +65,10 @@ gh api repos/koulaxizis/oros-usb/tarball/main > "$TMP/usb.tar.gz"
 tar -xzf "$TMP/usb.tar.gz" -C "$TMP"
 cp -r "$(find "$TMP" -maxdepth 3 -type d -path '*/system/extension' | head -1)" "$FULL/system"
 ls "$FULL/system/manifest.json" "$FULL/system/content.js" >/dev/null
+# The Software Center's catalog: its "tool" items with a winget id are the
+# Tools shelf on Windows (launcher/tools.go).
+cp "$(find "$TMP" -maxdepth 3 -type f -path '*/catalog/catalog.json' | head -1)" "$FULL/catalog.json"
+jq -e '.items | map(select(.kind == "tool")) | length > 0' "$FULL/catalog.json" >/dev/null
 # uBlock Origin Lite for the Internet window (launcher/sysweb.go), with
 # orOS USB's own script: checked against the release's SHA-256.
 UBOL="$(sh "$(find "$TMP" -maxdepth 3 -type f -path '*/scripts/ubol.sh' | head -1)" "$FULL/ubol" | tail -1)"

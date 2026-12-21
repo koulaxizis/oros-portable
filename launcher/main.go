@@ -80,6 +80,11 @@ func main() {
 		appendLog(lay.data)
 		os.Exit(claudeMain(lay, os.Args[2:]))
 	}
+	if len(os.Args) > 1 && os.Args[1] == "tools" {
+		// A Software Center tool's install, update or removal (tools.go).
+		appendLog(lay.data)
+		os.Exit(toolsMain(lay, os.Args[2:]))
+	}
 	if len(os.Args) > 1 && os.Args[1] == "ai" {
 		// The local AI's download, start or stop (ai.go).
 		appendLog(lay.data)
