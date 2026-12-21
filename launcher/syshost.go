@@ -304,6 +304,9 @@ type sysRequest struct {
 	// Cats are Free up space category ids (clean.go); the host builds
 	// every path itself.
 	Cats []string `json:"cats,omitempty"`
+	// ID is a Software Center catalog id (soft.*, tools.go); the host
+	// looks up everything else itself.
+	ID string `json:"id,omitempty"`
 }
 
 type sysReply map[string]any
@@ -492,6 +495,8 @@ func handleSys(lay layout, req sysRequest) sysReply {
 		return aiHost(lay, req)
 	case "bio.state", "bio.seal", "bio.open", "bio.clear":
 		return bioHost(lay, req)
+	case "soft.list", "soft.install", "soft.update", "soft.remove":
+		return toolsHost(lay, req)
 	}
 	return sysFail(errUnsupported)
 }
@@ -516,6 +521,7 @@ func sysStatus(lay layout, p platformOps) sysReply {
 			"bio":     bioPlatform.kind() != "",                             // lockbio.go
 			"powerAt": runtime.GOOS == "windows" || runtime.GOOS == "linux", // Shut down later (powerat.go)
 			"sysinfo": true,                                                 // the Computer card (sysinfo.go)
+			"tools":   toolsAvailable(lay),                                  // the Software Center's Tools (tools.go)
 		},
 	}
 	if v, m, ok := p.volume(); ok {
