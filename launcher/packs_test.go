@@ -64,6 +64,7 @@ func TestPackAddressesAreOnlyOurMirrors(t *testing.T) {
 		"https://koulaxizis.github.io/oros-models-vision/yunet/a.onnx":          true,
 		"https://koulaxizis.github.io/oros-models/translate/el-en/X_1/m.bin.gz": true,
 		"https://koulaxizis.github.io/oros-models-large/w.onnx.part00":          true,
+		"https://koulaxizis.github.io/oros-tools/pandoc/3.14/pandoc.wasm":       true,
 		"https://koulaxizis.github.io/oros/app.js":                              false,
 		"https://evil.example/oros-models/a":                                    false,
 		"http://koulaxizis.github.io/oros-models/a":                             false,

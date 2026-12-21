@@ -90,7 +90,7 @@ orOS Mail normally reaches mail servers through the orOS relay on the Internet, 
 - Trust by pin, on this computer only: the page passes the SHA-256 of the certificate the person confirmed. Without a pin, or with another certificate, the connection ends with `{"t":"err","code":"cert-new"|"cert","fp":"<sha256>"}`, which Mail shows for the person to confirm. The launcher stores nothing.
 ### Without internet: one copy on the stick
 
-orOS's Settings › System › Tools › Without internet keeps the voices, dictation, translation and on-device AI models for use with no internet (orOS PACKS-1). Here the launcher downloads them once into `data/packs/` (`launcher/packs.go`), only from orOS's own model mirrors on GitHub Pages, each file checked by size and SHA-256 before it is kept, and every browser profile and every user of this orOS reads them from the stick at `/__oros/packs/f/…`. Removing a pack deletes its files there. orOS USB runs this launcher, so it works the same on the USB system.
+orOS's Settings › System › Tools › Without internet keeps the voices, dictation, translation and on-device AI models for use with no internet (orOS PACKS-1). Here the launcher downloads them once into `data/packs/` (`launcher/packs.go`), only from orOS's own model and tool mirrors on GitHub Pages (oros-models, -vision, -large, oros-tools), each file checked by size and SHA-256 before it is kept, and every browser profile and every user of this orOS reads them from the stick at `/__oros/packs/f/…`. Removing a pack deletes its files there. orOS USB runs this launcher, so it works the same on the USB system.
 
 ### Users on one computer or stick
 

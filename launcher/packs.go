@@ -46,12 +46,12 @@ const (
 	packsPrefix  = "/__oros/packs/"
 	packsCookie  = "oros_packs"
 	packsHost    = "koulaxizis.github.io"
-	packsMaxFile = 200 << 20 // a mirror file is at most 95 MB (parts); room to spare
+	packsMaxFile = 200 << 20 // a Pages file is at most 100 MB; room to spare
 	packsMaxList = 4000
 )
 
 var (
-	packsURLRe  = regexp.MustCompile(`^https://koulaxizis\.github\.io/(oros-models|oros-models-vision|oros-models-large)/[A-Za-z0-9._/-]{1,240}$`)
+	packsURLRe  = regexp.MustCompile(`^https://koulaxizis\.github\.io/(oros-models|oros-models-vision|oros-models-large|oros-tools)/[A-Za-z0-9._/-]{1,240}$`)
 	packsShaRe  = regexp.MustCompile(`^[0-9a-f]{64}$`)
 	errPackSize = errors.New("size")
 	errPackHash = errors.New("hash")
