@@ -68,8 +68,7 @@ func upToDateText(ver string) string {
 		v = " (" + ver + ")"
 	}
 	return word("orOS is up to date"+v+".",
-		"Το orOS είναι ενημερωμένο"+v+".",
-		"orOS ist auf dem neuesten Stand"+v+".")
+		"Το orOS είναι ενημερωμένο"+v+".")
 }
 
 func updatedText(ver string) string {
@@ -78,19 +77,18 @@ func updatedText(ver string) string {
 		v = " " + ver
 	}
 	return word("orOS"+v+" is installed. Open "+appTitle+" again (or reload its window) to use it.",
-		"Το orOS"+v+" εγκαταστάθηκε. Άνοιξε ξανά το "+appTitle+" (ή ανανέωσε το παράθυρό του) για να το χρησιμοποιήσεις.",
-		"orOS"+v+" ist installiert. Öffne "+appTitle+" erneut (oder lade sein Fenster neu), um es zu verwenden.")
+		"Το orOS"+v+" εγκαταστάθηκε. Άνοιξε ξανά το "+appTitle+" (ή ανανέωσε το παράθυρό του) για να το χρησιμοποιήσεις.")
 }
 
 func updateFailedText(err error) string {
-	return word("The update did not work: ", "Η ενημέρωση δεν έγινε: ", "Das Update hat nicht geklappt: ") + err.Error()
+	return word("The update did not work: ", "Η ενημέρωση δεν έγινε: ") + err.Error()
 }
 
 func checkUpdatesTitle(busy bool) string {
 	if busy {
-		return word("Checking for updates…", "Έλεγχος για ενημερώσεις…", "Suche nach Updates…")
+		return word("Checking for updates…", "Έλεγχος για ενημερώσεις…")
 	}
-	return word("Check for updates", "Έλεγχος για ενημερώσεις", "Nach Updates suchen")
+	return word("Check for updates", "Έλεγχος για ενημερώσεις")
 }
 
 // notifyFn and warnFn show the answer (tests replace them).

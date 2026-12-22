@@ -57,6 +57,6 @@ func ask(msg string) bool {
 	out, err := osascript(`on run argv
 display dialog (item 1 of argv) with title (item 2 of argv) buttons {(item 4 of argv), (item 3 of argv)} default button 2
 return button returned of result
-end run`, msg, appTitle, word("Yes", "Ναι", "Ja"), word("No", "Όχι", "Nein"))
-	return err == nil && out == word("Yes", "Ναι", "Ja")
+end run`, msg, appTitle, word("Yes", "Ναι"), word("No", "Όχι"))
+	return err == nil && out == word("Yes", "Ναι")
 }

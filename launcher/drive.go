@@ -315,8 +315,7 @@ func driveWanted(lay layout) bool {
 func runDrive(lay layout) {
 	cli := driveExe(lay)
 	if !lay.installed || cli == "" {
-		fail(word("orOS Drive is not installed with this orOS.", "Το orOS Drive δεν είναι εγκατεστημένο με αυτό το orOS.",
-			"orOS Drive ist mit diesem orOS nicht installiert."))
+		fail(word("orOS Drive is not installed with this orOS.", "Το orOS Drive δεν είναι εγκατεστημένο με αυτό το orOS."))
 	}
 	driveTakeOver(cli)
 	startTrayFor(lay)
@@ -377,11 +376,11 @@ func driveRedirect(r *http.Request) (string, bool) {
 // driveText is the state line of the menu.
 func driveText(s driveSummary, err error) string {
 	if err != nil {
-		return word("Not running", "Δεν τρέχει", "Läuft nicht")
+		return word("Not running", "Δεν τρέχει")
 	}
 	t := driveState(s)
 	if s.Held > 0 {
-		t += fmt.Sprintf(word(" · %d deletions wait in its settings", " · %d διαγραφές περιμένουν στις ρυθμίσεις του", " · %d Löschungen warten in den Einstellungen"), s.Held)
+		t += fmt.Sprintf(word(" · %d deletions wait in its settings", " · %d διαγραφές περιμένουν στις ρυθμίσεις του"), s.Held)
 	}
 	return t
 }
@@ -389,22 +388,22 @@ func driveText(s driveSummary, err error) string {
 func driveState(s driveSummary) string {
 	switch s.State {
 	case "warn":
-		return word("Open the settings to set up", "Άνοιξε τις ρυθμίσεις για να ξεκινήσεις", "Zum Einrichten die Einstellungen öffnen")
+		return word("Open the settings to set up", "Άνοιξε τις ρυθμίσεις για να ξεκινήσεις")
 	case "paused":
-		return word("Paused", "Σε παύση", "Pausiert")
+		return word("Paused", "Σε παύση")
 	case "sync":
 		if p := s.Progress; p != nil && p.Files > 0 {
-			return fmt.Sprintf(word("Uploading %d of %d (%s of %s)", "Ανεβαίνουν %d από %d (%s από %s)", "Lädt hoch: %d von %d (%s von %s)"),
+			return fmt.Sprintf(word("Uploading %d of %d (%s of %s)", "Ανεβαίνουν %d από %d (%s από %s)"),
 				p.FilesDone, p.Files, driveSize(p.BytesDone), driveSize(p.Bytes))
 		}
-		return word("Syncing…", "Συγχρονίζει…", "Synchronisiert…")
+		return word("Syncing…", "Συγχρονίζει…")
 	case "bad":
-		return word("Needs attention", "Θέλει προσοχή", "Braucht Aufmerksamkeit")
+		return word("Needs attention", "Θέλει προσοχή")
 	}
-	return word("Up to date", "Ενημερωμένο", "Aktuell")
+	return word("Up to date", "Ενημερωμένο")
 }
 
-// driveSize: 512 B, 3.4 MB, 43 GB (a decimal comma in Greek and German).
+// driveSize: 512 B, 3.4 MB, 43 GB (a decimal comma in Greek).
 func driveSize(n int64) string {
 	units := []string{"B", "KB", "MB", "GB", "TB"}
 	f, i := float64(n), 0
@@ -415,7 +414,7 @@ func driveSize(n int64) string {
 	t := fmt.Sprintf("%.0f %s", f, units[i])
 	if i > 0 && f < 10 {
 		t = fmt.Sprintf("%.1f %s", f, units[i])
-		if l := systemLang(); l == "el" || l == "de" {
+		if systemLang() == "el" {
 			t = strings.Replace(t, ".", ",", 1)
 		}
 	}
