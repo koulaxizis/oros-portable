@@ -12,6 +12,7 @@
 //	oros-portable remove-menu  remove the menu entry an AppImage added
 //	oros-portable tray      installed copies: the tray icon (tray.go)
 //	oros-portable quick     the small "Add or search" window (tray.go)
+//	oros-portable statusline  Claude Code's status line; keeps its limits for orOS (aiusage.go)
 package main
 
 import (
@@ -48,6 +49,10 @@ var version = "0.1.0"
 var appTitle = "orOS Portable"
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "statusline" {
+		// Claude Code's status line (aiusage.go): no window, no log, at once.
+		os.Exit(statuslineMain(os.Stdin, os.Stdout, time.Now()))
+	}
 	root, err := rootDir()
 	if err != nil {
 		fail("Cannot find the orOS Portable folder: " + err.Error())
@@ -404,6 +409,14 @@ func newDirHandler(dir func() string) http.Handler {
 		}
 		if r.URL.Path == streamPath {
 			streamHub.ServeHTTP(w, r) // station streams, readable for orOS (stream.go)
+			return
+		}
+		if r.URL.Path == linksPCPath {
+			serveLinksPC(w, r) // the Claude API's cost with an Admin key (aiusage.go)
+			return
+		}
+		if r.URL.Path == aiClaudePath || r.URL.Path == aiClaudeSetup {
+			serveAIClaude(w, r) // the Claude plan's limits from Claude Code (aiusage.go)
 			return
 		}
 		if r.URL.Path == gateBeatPath {

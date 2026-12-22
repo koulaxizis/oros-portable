@@ -190,6 +190,9 @@ The tray menu's `Smart bar on the desktop` (off until you tick it; `deskbar.on` 
 | `orOS drive` | installed copies: start the tray and open orOS Drive's settings (see One package) |
 | `orOS quick` | the small "Add or search" window |
 | `orOS update-stage` | download orOS into `app.next` for the next start (the System panel's "Update orOS") |
+| `orOS statusline` | Claude Code's status line (`statusLine` in `~/.claude/settings.json`): prints `orOS · 5h 42% · 7d 61%` and keeps only Claude Code's `rate_limits` and the time for orOS's widget «AI usage» (`<config>/orOS/claude-usage.json`). orOS can add it for you only where Claude Code has no status line of its own |
+
+AI usage (orOS AIQ-1): the launcher calls Anthropic's cost report for orOS with an Admin key (`POST /__oros/links-pc`, only `/me`, `/analytics/cost` and `/cost_report`, from orOS's own page, the key used for that call only and never stored or logged), and serves the Claude plan's limits that `orOS statusline` kept (`GET /__oros/ai-usage/claude`).
 
 `OROS_PORTABLE_BROWSER` and `OROS_PORTABLE_BROWSER_ARGS` override the browser and add flags (used by tests).
 
