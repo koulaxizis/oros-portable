@@ -33,6 +33,10 @@ func TestMapTilesPassRangesToOrOSOnly(t *testing.T) {
 			w.Header().Set("Set-Cookie", "x=1")
 			w.WriteHeader(http.StatusPartialContent)
 			_, _ = io.WriteString(w, "PMTiles")
+		case "/20261223.pmtiles":
+			w.Header().Set("Content-Range", "bytes 0-99/1000")
+			w.WriteHeader(http.StatusPartialContent)
+			_, _ = io.WriteString(w, strings.Repeat("y", 100))
 		case "/20261222.pmtiles":
 			w.Header().Set("Content-Type", "text/html")
 			_, _ = io.WriteString(w, "PMTiles and much more than asked")
@@ -64,6 +68,14 @@ func TestMapTilesPassRangesToOrOSOnly(t *testing.T) {
 	if w.Code != http.StatusOK || w.Body.String() != "PMTiles" || w.Header().Get("Content-Type") != "application/octet-stream" {
 		t.Fatalf("200: %d %q %v", w.Code, w.Body.String(), w.Header())
 	}
+	// a 200 starts at byte 0: wrong bytes for a range from elsewhere
+	if w = mapTilesAsk(s, mapTilesPath+"?d=20261222", true, map[string]string{"Range": "bytes=100-199"}); w.Code != http.StatusBadGateway {
+		t.Fatalf("200 for a range from 100: %d", w.Code)
+	}
+	// a 206 must start where it was asked
+	if w = mapTilesAsk(s, mapTilesPath+"?d=20261223", true, map[string]string{"Range": "bytes=100-199"}); w.Code != http.StatusBadGateway {
+		t.Fatalf("206 from the wrong byte: %d", w.Code)
+	}
 	// a build that is gone
 	if w = mapTilesAsk(s, mapTilesPath+"?d=20260101", true, map[string]string{"Range": "bytes=0-6"}); w.Code != http.StatusNotFound {
 		t.Fatalf("gone: %d", w.Code)
@@ -86,7 +98,7 @@ func TestMapTilesPassRangesToOrOSOnly(t *testing.T) {
 		{mapTilesPath + "?d=20261221", true, map[string]string{"Range": "bytes=0-"}, http.StatusBadRequest},
 		{mapTilesPath + "?d=20261221", true, map[string]string{"Range": "bytes=9-1"}, http.StatusBadRequest},
 		{mapTilesPath + "?d=20261221", true, map[string]string{"Range": "bytes=0-1,5-9"}, http.StatusBadRequest},
-		{mapTilesPath + "?d=20261221", true, map[string]string{"Range": "bytes=0-67108864"}, http.StatusBadRequest},
+		{mapTilesPath + "?d=20261221", true, map[string]string{"Range": "bytes=0-16777216"}, http.StatusBadRequest},
 	} {
 		if w := mapTilesAsk(s, c.target, c.own, c.hdr); w.Code != c.code {
 			t.Errorf("%s %v: %d, want %d", c.target, c.hdr, w.Code, c.code)

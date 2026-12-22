@@ -35,7 +35,7 @@ const (
 	mapTilesPath     = "/__oros/maptiles"
 	mapTilesCookie   = "oros_maptiles"
 	mapTilesMax      = 6
-	mapTilesMaxRange = 64 << 20
+	mapTilesMaxRange = 16 << 20
 	mapTilesBase     = "https://build.protomaps.com/"
 )
 
@@ -87,18 +87,30 @@ func (s *mapTilesAPI) allowed(r *http.Request) bool {
 }
 
 // mapTilesRangeOK: one closed range, start <= end, at most mapTilesMaxRange.
-// It returns the range's length, 0 when it is not allowed.
-func mapTilesRangeOK(v string) int64 {
+// It returns the range's first byte and length, length 0 when it is not
+// allowed.
+func mapTilesRangeOK(v string) (int64, int64) {
 	m := mapTilesRange.FindStringSubmatch(v)
 	if m == nil {
-		return 0
+		return 0, 0
 	}
 	a, err1 := strconv.ParseInt(m[1], 10, 64)
 	b, err2 := strconv.ParseInt(m[2], 10, 64)
 	if err1 != nil || err2 != nil || a > b || b-a >= mapTilesMaxRange {
-		return 0
+		return 0, 0
 	}
-	return b - a + 1
+	return a, b - a + 1
+}
+
+var mapTilesContentRange = regexp.MustCompile(`^bytes (\d{1,15})-\d{1,15}/`)
+
+func mapTilesStartsAt(cr string, start int64) bool {
+	m := mapTilesContentRange.FindStringSubmatch(cr)
+	if m == nil {
+		return false
+	}
+	a, err := strconv.ParseInt(m[1], 10, 64)
+	return err == nil && a == start
 }
 
 func (s *mapTilesAPI) take() bool {
@@ -139,7 +151,7 @@ func (s *mapTilesAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rg := r.Header.Get("Range")
-	n := mapTilesRangeOK(rg)
+	start, n := mapTilesRangeOK(rg)
 	if !mapTilesDate.MatchString(d) || n == 0 {
 		http.Error(w, "bad request", http.StatusBadRequest)
 		return
@@ -168,7 +180,11 @@ func (s *mapTilesAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case res.StatusCode == http.StatusNotFound || res.StatusCode == http.StatusGone:
 		http.Error(w, "gone", http.StatusNotFound) // that day's build is gone
 		return
-	case res.StatusCode != http.StatusPartialContent && res.StatusCode != http.StatusOK:
+	case res.StatusCode != http.StatusPartialContent && res.StatusCode != http.StatusOK,
+		// a 200 (range ignored) starts at byte 0: right only for a range from 0
+		res.StatusCode == http.StatusOK && start != 0,
+		// a 206 must start where it was asked
+		res.StatusCode == http.StatusPartialContent && !mapTilesStartsAt(res.Header.Get("Content-Range"), start):
 		http.Error(w, "upstream", http.StatusBadGateway)
 		return
 	}
@@ -186,7 +202,7 @@ func (s *mapTilesAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodHead {
 		return
 	}
-	// A 200 (a server that ignored the range) is cut at the asked length;
-	// orOS Maps then keeps it only for a range from byte 0.
+	// A 200 (a server that ignored the range, asked from byte 0) is cut
+	// at the asked length.
 	_, _ = io.Copy(w, io.LimitReader(res.Body, n))
 }
