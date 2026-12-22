@@ -69,10 +69,10 @@ func TestDirHandlerFollowsTheFolder(t *testing.T) {
 }
 
 func TestTrayWords(t *testing.T) {
-	for lang, want := range map[string]string{"el_GR.UTF-8": "Έξοδος", "de_DE.UTF-8": "Beenden", "en_US.UTF-8": "Quit", "C": "Quit"} {
+	for lang, want := range map[string]string{"el_GR.UTF-8": "Έξοδος", "de_DE.UTF-8": "Quit", "en_US.UTF-8": "Quit", "C": "Quit"} {
 		t.Setenv("LC_ALL", lang)
 		if runtime.GOOS != "windows" {
-			if got := word("Quit", "Έξοδος", "Beenden"); got != want {
+			if got := word("Quit", "Έξοδος"); got != want {
 				t.Fatalf("%s: %s", lang, got)
 			}
 		}

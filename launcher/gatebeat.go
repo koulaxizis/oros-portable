@@ -178,14 +178,12 @@ func (h *gateBeatHub) check() {
 func gateDownTitle(since time.Time) string {
 	at := since.Local().Format("15:04")
 	return word("⚠ orOS Gate: Claude cannot reach orOS since "+at,
-		"⚠ orOS Gate: το Claude δεν φτάνει το orOS από τις "+at,
-		"⚠ orOS Gate: Claude erreicht orOS seit "+at+" nicht")
+		"⚠ orOS Gate: το Claude δεν φτάνει το orOS από τις "+at)
 }
 
 func gateDownBody() string {
 	return word("Claude gets only the closed copy. Click to open orOS: it reconnects.",
-		"Το Claude παίρνει μόνο το κλειστό αντίγραφο. Πάτα για να ανοίξει το orOS: ξανασυνδέεται.",
-		"Claude bekommt nur die geschlossene Kopie. Klicken, um orOS zu öffnen: es verbindet sich neu.")
+		"Το Claude παίρνει μόνο το κλειστό αντίγραφο. Πάτα για να ανοίξει το orOS: ξανασυνδέεται.")
 }
 
 // gateNote shows the computer notification (osnotify.go's notifier).

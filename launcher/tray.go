@@ -63,8 +63,7 @@ type trayApp struct {
 func runTray(lay layout) {
 	if !lay.installed {
 		fail(word("The tray icon is for an installed orOS (Setup.exe, AppImage or .deb).",
-			"Το εικονίδιο στο tray είναι για εγκατεστημένο orOS (Setup.exe, AppImage ή .deb).",
-			"Das Symbol im Infobereich gibt es nur für ein installiertes orOS (Setup.exe, AppImage oder .deb)."))
+			"Το εικονίδιο στο tray είναι για εγκατεστημένο orOS (Setup.exe, AppImage ή .deb)."))
 	}
 	unlock, ok := lockTray(lay.data)
 	if !ok {
@@ -108,14 +107,14 @@ func (t *trayApp) ready() {
 		// there opens the menu, as with every menu bar icon.
 		systray.SetTitle("orOS")
 	}
-	systray.SetTooltip(word("orOS: add or search", "orOS: προσθήκη ή αναζήτηση", "orOS: hinzufügen oder suchen"))
+	systray.SetTooltip(word("orOS: add or search", "orOS: προσθήκη ή αναζήτηση"))
 	if runtime.GOOS != "darwin" {
 		systray.SetOnTapped(t.openQuick)
 	}
 	t.gateMenu() // GATE-ALIVE: «Claude cannot reach orOS» while it cannot (gatebeat.go)
-	quick := systray.AddMenuItem(word("Add or search", "Προσθήκη ή αναζήτηση", "Hinzufügen oder suchen"), "")
-	open := systray.AddMenuItem(word("Open orOS", "Άνοιγμα orOS", "orOS öffnen"), "")
-	swap := systray.AddMenuItem(word("Switch user", "Αλλαγή χρήστη", "Benutzer wechseln"), "")
+	quick := systray.AddMenuItem(word("Add or search", "Προσθήκη ή αναζήτηση"), "")
+	open := systray.AddMenuItem(word("Open orOS", "Άνοιγμα orOS"), "")
+	swap := systray.AddMenuItem(word("Switch user", "Αλλαγή χρήστη"), "")
 	go func() { // shown only while there are users (users.go)
 		for {
 			if loadUsers(t.lay.data).enabled() {
@@ -128,8 +127,7 @@ func (t *trayApp) ready() {
 	}()
 	var bar *systray.MenuItem
 	if deskbarSupported {
-		bar = systray.AddMenuItemCheckbox(word("Smart bar on the desktop", "Έξυπνη γραμμή στην επιφάνεια εργασίας",
-			"Smarte Leiste auf dem Desktop"), "", deskbarOn(t.lay.data))
+		bar = systray.AddMenuItemCheckbox(word("Smart bar on the desktop", "Έξυπνη γραμμή στην επιφάνεια εργασίας"), "", deskbarOn(t.lay.data))
 	}
 	systray.AddSeparator()
 	t.mediaMenu()
@@ -137,9 +135,9 @@ func (t *trayApp) ready() {
 	t.bridgeMenu()
 	systray.AddSeparator()
 	check := systray.AddMenuItem(checkUpdatesTitle(false), "")
-	auto := systray.AddMenuItemCheckbox(word("Start with the computer", "Εκκίνηση με τον υπολογιστή", "Mit dem Computer starten"), "", autostartOn())
+	auto := systray.AddMenuItemCheckbox(word("Start with the computer", "Εκκίνηση με τον υπολογιστή"), "", autostartOn())
 	systray.AddSeparator()
-	quit := systray.AddMenuItem(word("Quit", "Έξοδος", "Beenden"), "")
+	quit := systray.AddMenuItem(word("Quit", "Έξοδος"), "")
 	barClicks := make(chan struct{})
 	if bar != nil {
 		go func() {
@@ -522,8 +520,7 @@ func startBrowser(lay layout, url string, extra ...string) error {
 		return openDefaultBrowser(url)
 	}
 	if len(list) == 0 {
-		return errors.New(word("No browser was found. Reinstall orOS.", "Δεν βρέθηκε browser. Εγκατέστησε ξανά το orOS.",
-			"Kein Browser gefunden. Installiere orOS neu."))
+		return errors.New(word("No browser was found. Reinstall orOS.", "Δεν βρέθηκε browser. Εγκατέστησε ξανά το orOS."))
 	}
 	for _, c := range list {
 		log.Printf("starting %s (profile %s)", c.path, c.profile)

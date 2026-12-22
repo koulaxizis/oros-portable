@@ -9,8 +9,6 @@ func platformLang() (string, bool) {
 	switch uint16(r) & 0x3ff {
 	case 0x08: // LANG_GREEK
 		return "el", true
-	case 0x07: // LANG_GERMAN
-		return "de", true
 	}
 	return "en", true
 }

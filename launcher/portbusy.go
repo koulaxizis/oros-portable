@@ -81,8 +81,7 @@ func claimPort(appDir string) (servers, error) {
 	if found && owner.ownLauncher() && owner.pid != os.Getpid() {
 		if ask(word(
 			"An earlier orOS is still running but no longer answers, so the new one cannot start. Close the earlier orOS and start? Your data is safe: it stays in the browser profile.",
-			"Ένα προηγούμενο orOS τρέχει ακόμα αλλά δεν αποκρίνεται, οπότε το νέο δεν μπορεί να ξεκινήσει. Να κλείσει το προηγούμενο orOS και να ξεκινήσει; Τα δεδομένα σου είναι ασφαλή: μένουν στο προφίλ του browser.",
-			"Ein früheres orOS läuft noch, antwortet aber nicht mehr, deshalb kann das neue nicht starten. Das frühere orOS schließen und starten? Deine Daten sind sicher: Sie bleiben im Browserprofil.")) {
+			"Ένα προηγούμενο orOS τρέχει ακόμα αλλά δεν αποκρίνεται, οπότε το νέο δεν μπορεί να ξεκινήσει. Να κλείσει το προηγούμενο orOS και να ξεκινήσει; Τα δεδομένα σου είναι ασφαλή: μένουν στο προφίλ του browser.")) {
 			if err := killProcess(owner.pid); err != nil {
 				log.Printf("closing pid %d: %v", owner.pid, err)
 			}
@@ -119,23 +118,19 @@ func portBusyMessage(o portOwner, found, reserved bool) string {
 	case found && o.drive():
 		return word(
 			fmt.Sprintf("orOS Drive is waiting for the Dropbox sign-in on port %d, which orOS needs. Finish or cancel the sign-in in orOS Drive (it stops by itself after 10 minutes), then start orOS again.", port),
-			fmt.Sprintf("Το orOS Drive περιμένει τη σύνδεση στο Dropbox στη θύρα %d, που τη χρειάζεται το orOS. Ολοκλήρωσε ή ακύρωσε τη σύνδεση στο orOS Drive (σταματά μόνη της σε 10 λεπτά) και άνοιξε ξανά το orOS.", port),
-			fmt.Sprintf("orOS Drive wartet auf Port %d auf die Dropbox-Anmeldung, und orOS braucht diesen Port. Schließe die Anmeldung in orOS Drive ab oder brich sie ab (sie endet nach 10 Minuten von selbst) und starte orOS erneut.", port))
+			fmt.Sprintf("Το orOS Drive περιμένει τη σύνδεση στο Dropbox στη θύρα %d, που τη χρειάζεται το orOS. Ολοκλήρωσε ή ακύρωσε τη σύνδεση στο orOS Drive (σταματά μόνη της σε 10 λεπτά) και άνοιξε ξανά το orOS.", port))
 	case found && o.name() != "":
 		return word(
 			fmt.Sprintf("Port %d is used by %s (process %d), so orOS cannot start. Close that program (Task Manager) and try again.", port, o.name(), o.pid),
-			fmt.Sprintf("Τη θύρα %d τη χρησιμοποιεί το %s (διεργασία %d), οπότε το orOS δεν μπορεί να ξεκινήσει. Κλείσε αυτό το πρόγραμμα (Διαχείριση εργασιών) και δοκίμασε ξανά.", port, o.name(), o.pid),
-			fmt.Sprintf("Port %d wird von %s (Prozess %d) verwendet, deshalb kann orOS nicht starten. Schließe dieses Programm (Task-Manager) und versuche es erneut.", port, o.name(), o.pid))
+			fmt.Sprintf("Τη θύρα %d τη χρησιμοποιεί το %s (διεργασία %d), οπότε το orOS δεν μπορεί να ξεκινήσει. Κλείσε αυτό το πρόγραμμα (Διαχείριση εργασιών) και δοκίμασε ξανά.", port, o.name(), o.pid))
 	case reserved:
 		return word(
 			fmt.Sprintf("Windows has reserved port %d for itself (Hyper-V, WSL or Docker do this), so orOS cannot start. Restart the computer; if that does not help, run \"net stop winnat\" and then \"net start winnat\" in a Command Prompt opened as administrator.", port),
-			fmt.Sprintf("Τα Windows έχουν δεσμεύσει τη θύρα %d για τον εαυτό τους (το κάνουν τα Hyper-V, WSL ή Docker), οπότε το orOS δεν μπορεί να ξεκινήσει. Κάνε επανεκκίνηση του υπολογιστή· αν δεν βοηθήσει, τρέξε \"net stop winnat\" και μετά \"net start winnat\" σε Γραμμή εντολών ως διαχειριστής.", port),
-			fmt.Sprintf("Windows hat Port %d für sich reserviert (das tun Hyper-V, WSL oder Docker), deshalb kann orOS nicht starten. Starte den Computer neu; hilft das nicht, führe \"net stop winnat\" und dann \"net start winnat\" in einer Eingabeaufforderung als Administrator aus.", port))
+			fmt.Sprintf("Τα Windows έχουν δεσμεύσει τη θύρα %d για τον εαυτό τους (το κάνουν τα Hyper-V, WSL ή Docker), οπότε το orOS δεν μπορεί να ξεκινήσει. Κάνε επανεκκίνηση του υπολογιστή· αν δεν βοηθήσει, τρέξε \"net stop winnat\" και μετά \"net start winnat\" σε Γραμμή εντολών ως διαχειριστής.", port))
 	}
 	return word(
 		fmt.Sprintf("Port %d is used by another program, so orOS cannot start. Close that program and try again, or restart the computer.", port),
-		fmt.Sprintf("Τη θύρα %d τη χρησιμοποιεί άλλο πρόγραμμα, οπότε το orOS δεν μπορεί να ξεκινήσει. Κλείσε εκείνο το πρόγραμμα και δοκίμασε ξανά, ή κάνε επανεκκίνηση του υπολογιστή.", port),
-		fmt.Sprintf("Port %d wird von einem anderen Programm verwendet, deshalb kann orOS nicht starten. Schließe dieses Programm und versuche es erneut, oder starte den Computer neu.", port))
+		fmt.Sprintf("Τη θύρα %d τη χρησιμοποιεί άλλο πρόγραμμα, οπότε το orOS δεν μπορεί να ξεκινήσει. Κλείσε εκείνο το πρόγραμμα και δοκίμασε ξανά, ή κάνε επανεκκίνηση του υπολογιστή.", port))
 }
 
 func killProcess(pid int) error {
