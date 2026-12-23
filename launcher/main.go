@@ -406,6 +406,10 @@ func newDirHandler(dir func() string) http.Handler {
 			streamHub.ServeHTTP(w, r) // station streams, readable for orOS (stream.go)
 			return
 		}
+		if r.URL.Path == mapTilesPath {
+			mapTilesHub.ServeHTTP(w, r) // offline map packs, readable for orOS (maptiles.go)
+			return
+		}
 		if r.URL.Path == gateBeatPath {
 			gateBeats.ServeHTTP(w, r) // the Gate's link, for the tray (gatebeat.go)
 			return
@@ -444,6 +448,7 @@ func newDirHandler(dir func() string) http.Handler {
 			}
 			mailAPI.setCookie(w)
 			streamHub.setCookie(w)
+			mapTilesHub.setCookie(w)
 		}
 		http.FileServer(http.Dir(dir())).ServeHTTP(w, r)
 	})
