@@ -523,24 +523,34 @@ func startBrowser(lay layout, url string, extra ...string) error {
 		return errors.New(word("No browser was found. Reinstall orOS.", "Δεν βρέθηκε browser. Εγκατέστησε ξανά το orOS."))
 	}
 	for _, c := range list {
-		log.Printf("starting %s (profile %s)", c.path, c.profile)
 		args := append(append([]string{}, extra...), sysBrowserArgs(lay, c, url)...)
-		cmd := exec.Command(c.path, windowArgs(c.profile, url, args)...)
-		if err := cmd.Start(); err != nil {
-			log.Printf("browser: %v, trying the next one", err)
-			continue
-		}
-		done := make(chan error, 1)
-		go func() { done <- cmd.Wait() }()
-		select {
-		case err := <-done:
-			if err != nil {
-				log.Printf("browser failed early: %v, trying the next one", err)
-				continue
+		for try := 0; try < 2; try++ {
+			log.Printf("starting %s (profile %s)", c.path, c.profile)
+			cmd := exec.Command(c.path, windowArgs(c.profile, url, args)...)
+			if err := cmd.Start(); err != nil {
+				log.Printf("browser: %v, trying the next one", err)
+				break
 			}
-			return nil // handed the window to a browser that runs already
-		case <-time.After(5 * time.Second):
-			return nil
+			done := make(chan error, 1)
+			go func() { done <- cmd.Wait() }()
+			select {
+			case err := <-done:
+				if err == nil {
+					return nil // handed the window to a browser that runs already
+				}
+				if profileHeld(c, err) {
+					// Its profile is held: wait for it and start this
+					// browser again, never another one (profilewait.go).
+					if try > 0 || !waitProfileFree(c) {
+						return errProfileBusy()
+					}
+					continue
+				}
+				log.Printf("browser failed early: %v, trying the next one", err)
+			case <-time.After(5 * time.Second):
+				return nil
+			}
+			break
 		}
 	}
 	return errors.New("None of the browsers could start. See " + filepath.Join(lay.data, "launcher.log") + ".")

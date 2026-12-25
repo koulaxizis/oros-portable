@@ -605,19 +605,33 @@ func launchBrowser(lay layout, url string, extra ...string) error {
 	}
 	for _, c := range list {
 		args := append(append([]string{}, extra...), sysBrowserArgs(lay, c, url)...)
-		for try := 0; try < 2; try++ {
+		gpuRetried, lockWaited := false, false
+		for try := 0; try < 3; try++ {
 			log.Printf("starting %s (profile %s)", c.path, c.profile)
 			cmd := exec.Command(c.path, windowArgs(c.profile, url, args)...)
 			start := time.Now()
-			gaveUp, err := runWatched(lay, c, url, cmd, try == 0)
+			gaveUp, err := runWatched(lay, c, url, cmd, !gpuRetried)
 			if gaveUp {
+				if gpuRetried {
+					return nil
+				}
 				// No sign of life from orOS: start again once, without the
 				// GPU (the usual cause of a white window).
+				gpuRetried = true
 				waitProfileClosed(c.profile)
 				args = append(args, "--disable-gpu")
 				continue
 			}
 			if err != nil && time.Since(start) < 5*time.Second {
+				if profileHeld(c, err) {
+					// Its profile is held: wait for it and start this
+					// browser again, never another one (profilewait.go).
+					if lockWaited || !waitProfileFree(c) {
+						return errProfileBusy()
+					}
+					lockWaited = true
+					continue
+				}
 				log.Printf("browser failed early: %v, trying the next one", err)
 				break
 			}
