@@ -22,6 +22,7 @@ func gatherSysInfo() sysInfo {
 	si.CPU = parseCPUInfo(readSmall("/proc/cpuinfo"))
 	si.RAMMB = parseMemTotal(readSmall("/proc/meminfo"))
 	si.UptimeS = parseUptime(readSmall("/proc/uptime"))
+	si.Battery = linuxBattery("/sys/class/power_supply")
 	for _, m := range diskMounts(readSmall("/proc/self/mounts")) {
 		var st unix.Statfs_t
 		if unix.Statfs(m, &st) != nil || st.Blocks == 0 {
