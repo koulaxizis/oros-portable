@@ -2,6 +2,8 @@ package main
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -101,5 +103,58 @@ func TestSysInfoAnswerIsShortAndBounded(t *testing.T) {
 		if strings.Contains(string(b), bad) {
 			t.Fatalf("answer holds %s: %s", bad, b)
 		}
+	}
+}
+
+// PC-BAT (orOS Soffitta round 2): the laptop's battery, never a mouse's.
+func TestSysInfoBatteryHealthAndCycles(t *testing.T) {
+	root := t.TempDir()
+	put := func(dev string, kv map[string]string) {
+		d := filepath.Join(root, dev)
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		for k, v := range kv {
+			if err := os.WriteFile(filepath.Join(d, k), []byte(v+"\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	put("AC", map[string]string{"type": "Mains"})
+	put("hidpp_battery_0", map[string]string{"type": "Battery", "scope": "Device", "energy_full": "10", "energy_full_design": "10", "cycle_count": "7"})
+	if b := linuxBattery(root); b != nil {
+		t.Fatalf("a mouse battery is not the laptop's: %+v", b)
+	}
+	put("BAT0", map[string]string{"type": "Battery", "energy_full": "43210000", "energy_full_design": "50000000", "cycle_count": "312"})
+	if b := linuxBattery(root); b == nil || *b != (sysBattery{HealthPct: 86, Cycles: 312}) {
+		t.Fatalf("energy: %+v", b)
+	}
+	root2 := t.TempDir()
+	root = root2
+	put("BAT1", map[string]string{"type": "Battery", "charge_full": "4500000", "charge_full_design": "5000000", "cycle_count": "0"})
+	if b := linuxBattery(root2); b == nil || *b != (sysBattery{HealthPct: 90}) {
+		t.Fatalf("charge, unknown cycles: %+v", b)
+	}
+	if linuxBattery(filepath.Join(root2, "missing")) != nil {
+		t.Fatal("no power_supply folder")
+	}
+	if tidyBattery(&sysBattery{HealthPct: 400, Cycles: -1}) != nil || tidyBattery(nil) != nil {
+		t.Fatal("junk gives no battery")
+	}
+	if got := tidyBattery(&sysBattery{HealthPct: 400, Cycles: 12}); *got != (sysBattery{Cycles: 12}) {
+		t.Fatalf("keep the good half: %+v", got)
+	}
+	if batteryHealth(0, 50) != 0 || batteryHealth(50, 0) != 0 || batteryHealth(1, 3) != 33 {
+		t.Fatal("batteryHealth")
+	}
+	si := tidySysInfo(sysInfo{OS: "x", Battery: &sysBattery{}})
+	b, _ := json.Marshal(si)
+	if strings.Contains(string(b), "battery") {
+		t.Fatalf("no battery key without values: %s", b)
+	}
+	si = tidySysInfo(sysInfo{OS: "x", Battery: &sysBattery{HealthPct: 91, Cycles: 3}})
+	b, _ = json.Marshal(si)
+	if !strings.Contains(string(b), `"battery":{"healthPct":91,"cycles":3}`) {
+		t.Fatalf("battery json: %s", b)
 	}
 }
