@@ -60,7 +60,20 @@ func windowArgs(profile, url string, extra []string) []string {
 	}
 	seedNoSaving(profile)
 	seedColorScheme(profile) // orOS's light or dark (theme.go)
-	return browserArgs(profile, url, extra...)
+	return browserArgs(profile, url, append(append([]string{}, awakeArgs...), extra...)...)
+}
+
+// awakeArgs (GATE-BACK, Γλαρόλυκοι 2026-12-26): an orOS window behind
+// others or minimised is slowed down by Chromium (timers once a minute,
+// low priority), so orOS Gate's calls to it timed out after 25 s
+// (studio_import). The window is kept awake like the background orOS
+// (gateHostArgs): it answers Claude and applies waiting changes at full
+// speed while the owner works in another program. Flags of the browser
+// process, so a window the same browser opens later gets them too.
+var awakeArgs = []string{
+	"--disable-background-timer-throttling",
+	"--disable-renderer-backgrounding",
+	"--disable-backgrounding-occluded-windows",
 }
 
 // restored: the size the main window takes when it is un-maximised and
