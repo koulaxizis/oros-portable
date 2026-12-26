@@ -134,6 +134,7 @@ func (t *trayApp) ready() {
 	t.driveMenu()
 	t.bridgeMenu()
 	systray.AddSeparator()
+	t.doctorMenu() // "Check orOS…" (doctor.go)
 	check := systray.AddMenuItem(checkUpdatesTitle(false), "")
 	auto := systray.AddMenuItemCheckbox(word("Start with the computer", "Εκκίνηση με τον υπολογιστή"), "", autostartOn())
 	systray.AddSeparator()
