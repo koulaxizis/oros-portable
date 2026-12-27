@@ -169,7 +169,7 @@ func signIn(lay layout) (layout, bool, bool) {
 func startLogin(lay, login layout) (*exec.Cmd, string, error) {
 	list := browserCandidates(login)
 	if len(list) == 0 {
-		return nil, "", errors.New(word("No browser was found.", "Δεν βρέθηκε browser.", "Kein Browser gefunden."))
+		return nil, "", errors.New(word("No browser was found.", "Δεν βρέθηκε browser."))
 	}
 	extra := []string{"--window-size=560,760"}
 	if loadSession(lay).Fullscreen {
@@ -186,7 +186,7 @@ func startLogin(lay, login layout) (*exec.Cmd, string, error) {
 		}
 		return cmd, c.profile, nil
 	}
-	return nil, "", errors.New(word("None of the browsers could start.", "Κανένας browser δεν ξεκίνησε.", "Keiner der Browser konnte starten."))
+	return nil, "", errors.New(word("None of the browsers could start.", "Κανένας browser δεν ξεκίνησε."))
 }
 
 // closeLogin: the page closes itself; a window that stays is ended (its

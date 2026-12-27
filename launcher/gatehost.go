@@ -313,6 +313,11 @@ func (g *gateHostRunner) tick(busy func() bool) {
 	g.cmd = cmd
 	started := time.Now()
 	g.mu.Unlock()
+	if gateHostHeld(dir) || busy() {
+		// A window began to start while this one did: it goes first
+		// (the window waits for the profile, profilewait.go).
+		go gateHostYield(dir)
+	}
 	go func() {
 		err := cmd.Wait()
 		if logf != nil {

@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-// systemLang is "el", "de" or "en": the user's language (LANG/LC_* on
+// systemLang is "el" or "en": the user's language (LANG/LC_* on
 // Linux; on Windows the user's display language, lang_windows.go).
 func systemLang() string {
 	l, ok := platformLang()
@@ -17,22 +17,17 @@ func systemLang() string {
 			}
 		}
 	}
-	switch {
-	case strings.HasPrefix(l, "el"):
+	if strings.HasPrefix(l, "el") {
 		return "el"
-	case strings.HasPrefix(l, "de"):
-		return "de"
 	}
 	return "en"
 }
 
-// word picks the tray's text in the user's language.
-func word(en, el, de string) string {
-	switch systemLang() {
-	case "el":
+// word picks the tray's text in the user's language: Greek or English
+// (orOS speaks only these two, LANG-0).
+func word(en, el string) string {
+	if systemLang() == "el" {
 		return el
-	case "de":
-		return de
 	}
 	return en
 }

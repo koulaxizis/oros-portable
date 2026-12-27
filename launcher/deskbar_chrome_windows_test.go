@@ -31,6 +31,29 @@ func chromeForTest() string {
 	return ""
 }
 
+// chromeProfile is a Chrome profile folder that is removed after the test.
+// Not t.TempDir: Chrome's GPU and renderer processes outlive the browser
+// process for a moment and keep files open (DawnGraphiteCache\data_0), so
+// removing at once fails with "Access is denied" and t.TempDir fails the
+// test. The removal is retried for up to 15 s and only logged if it fails.
+func chromeProfile(t *testing.T) string {
+	dir, err := os.MkdirTemp("", "oros-deskbar-chrome-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		var err error
+		for i := 0; i < 30; i++ {
+			if err = os.RemoveAll(dir); err == nil {
+				return
+			}
+			time.Sleep(500 * time.Millisecond)
+		}
+		t.Logf("Chrome profile %s left behind: %v", dir, err)
+	})
+	return dir
+}
+
 func dumpWin(t *testing.T, label string, h uintptr) {
 	var r struct{ l, t, r, b int32 }
 	procGetWindowRect.Call(h, uintptr(unsafe.Pointer(&r)))
@@ -76,13 +99,13 @@ func TestWindowsDeskbarChrome(t *testing.T) {
 		w.Header().Set("Content-Type", "text/html")
 		fmt.Fprint(w, `<!doctype html><title>x</title><style>html,body{margin:0;background:#c00;color:#fff;font:20px sans-serif}</style><body><div id=b>BAR CONTENT TOP</div><script>document.title="orOS bar";setInterval(function(){document.getElementById("b").textContent="inner "+innerWidth+"x"+innerHeight+" outer "+outerWidth+"x"+outerHeight+" dpr "+devicePixelRatio},300)</script>`)
 	}))
-	prof := t.TempDir()
+	prof := chromeProfile(t)
 	url := "http://" + ln.Addr().String() + "/"
 	cmd := exec.Command(chrome, "--user-data-dir="+prof, "--no-first-run", "--no-default-browser-check", "--app="+url, "--window-size=1200,40", "--window-position=0,0")
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
-	defer func() { closeBar(); time.Sleep(time.Second); cmd.Process.Kill() }()
+	defer func() { closeBar(); time.Sleep(time.Second); cmd.Process.Kill(); cmd.Wait() }()
 	var h uintptr
 	for i := 0; i < 60 && h == 0; i++ {
 		time.Sleep(500 * time.Millisecond)

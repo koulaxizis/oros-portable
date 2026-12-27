@@ -63,8 +63,7 @@ type trayApp struct {
 func runTray(lay layout) {
 	if !lay.installed {
 		fail(word("The tray icon is for an installed orOS (Setup.exe, AppImage or .deb).",
-			"Το εικονίδιο στο tray είναι για εγκατεστημένο orOS (Setup.exe, AppImage ή .deb).",
-			"Das Symbol im Infobereich gibt es nur für ein installiertes orOS (Setup.exe, AppImage oder .deb)."))
+			"Το εικονίδιο στο tray είναι για εγκατεστημένο orOS (Setup.exe, AppImage ή .deb)."))
 	}
 	unlock, ok := lockTray(lay.data)
 	if !ok {
@@ -108,14 +107,14 @@ func (t *trayApp) ready() {
 		// there opens the menu, as with every menu bar icon.
 		systray.SetTitle("orOS")
 	}
-	systray.SetTooltip(word("orOS: add or search", "orOS: προσθήκη ή αναζήτηση", "orOS: hinzufügen oder suchen"))
+	systray.SetTooltip(word("orOS: add or search", "orOS: προσθήκη ή αναζήτηση"))
 	if runtime.GOOS != "darwin" {
 		systray.SetOnTapped(t.openQuick)
 	}
 	t.gateMenu() // GATE-ALIVE: «Claude cannot reach orOS» while it cannot (gatebeat.go)
-	quick := systray.AddMenuItem(word("Add or search", "Προσθήκη ή αναζήτηση", "Hinzufügen oder suchen"), "")
-	open := systray.AddMenuItem(word("Open orOS", "Άνοιγμα orOS", "orOS öffnen"), "")
-	swap := systray.AddMenuItem(word("Switch user", "Αλλαγή χρήστη", "Benutzer wechseln"), "")
+	quick := systray.AddMenuItem(word("Add or search", "Προσθήκη ή αναζήτηση"), "")
+	open := systray.AddMenuItem(word("Open orOS", "Άνοιγμα orOS"), "")
+	swap := systray.AddMenuItem(word("Switch user", "Αλλαγή χρήστη"), "")
 	go func() { // shown only while there are users (users.go)
 		for {
 			if loadUsers(t.lay.data).enabled() {
@@ -128,18 +127,18 @@ func (t *trayApp) ready() {
 	}()
 	var bar *systray.MenuItem
 	if deskbarSupported {
-		bar = systray.AddMenuItemCheckbox(word("Smart bar on the desktop", "Έξυπνη γραμμή στην επιφάνεια εργασίας",
-			"Smarte Leiste auf dem Desktop"), "", deskbarOn(t.lay.data))
+		bar = systray.AddMenuItemCheckbox(word("Smart bar on the desktop", "Έξυπνη γραμμή στην επιφάνεια εργασίας"), "", deskbarOn(t.lay.data))
 	}
 	systray.AddSeparator()
 	t.mediaMenu()
 	t.driveMenu()
 	t.bridgeMenu()
 	systray.AddSeparator()
+	t.doctorMenu() // "Check orOS…" (doctor.go)
 	check := systray.AddMenuItem(checkUpdatesTitle(false), "")
-	auto := systray.AddMenuItemCheckbox(word("Start with the computer", "Εκκίνηση με τον υπολογιστή", "Mit dem Computer starten"), "", autostartOn())
+	auto := systray.AddMenuItemCheckbox(word("Start with the computer", "Εκκίνηση με τον υπολογιστή"), "", autostartOn())
 	systray.AddSeparator()
-	quit := systray.AddMenuItem(word("Quit", "Έξοδος", "Beenden"), "")
+	quit := systray.AddMenuItem(word("Quit", "Έξοδος"), "")
 	barClicks := make(chan struct{})
 	if bar != nil {
 		go func() {
@@ -522,28 +521,50 @@ func startBrowser(lay layout, url string, extra ...string) error {
 		return openDefaultBrowser(url)
 	}
 	if len(list) == 0 {
-		return errors.New(word("No browser was found. Reinstall orOS.", "Δεν βρέθηκε browser. Εγκατέστησε ξανά το orOS.",
-			"Kein Browser gefunden. Installiere orOS neu."))
+		return errors.New(word("No browser was found. Reinstall orOS.", "Δεν βρέθηκε browser. Εγκατέστησε ξανά το orOS."))
 	}
 	for _, c := range list {
-		log.Printf("starting %s (profile %s)", c.path, c.profile)
 		args := append(append([]string{}, extra...), sysBrowserArgs(lay, c, url)...)
-		cmd := exec.Command(c.path, windowArgs(c.profile, url, args)...)
-		if err := cmd.Start(); err != nil {
-			log.Printf("browser: %v, trying the next one", err)
-			continue
-		}
-		done := make(chan error, 1)
-		go func() { done <- cmd.Wait() }()
-		select {
-		case err := <-done:
-			if err != nil {
-				log.Printf("browser failed early: %v, trying the next one", err)
-				continue
+		var busySince time.Time
+		for try := 0; try < 2; try++ {
+			log.Printf("starting %s (profile %s)", c.path, c.profile)
+			cmd := exec.Command(c.path, windowArgs(c.profile, url, args)...)
+			if err := cmd.Start(); err != nil {
+				if exeBusy(err) {
+					// Its file is held (an update, a scan): wait for it
+					// and start it again, never another browser (EXE-BUSY).
+					if busySince.IsZero() {
+						busySince = time.Now()
+					}
+					if !waitExeBusy(c, busySince) {
+						return errExeBusy()
+					}
+					try--
+					continue
+				}
+				log.Printf("browser: %v, trying the next one", err)
+				break
 			}
-			return nil // handed the window to a browser that runs already
-		case <-time.After(5 * time.Second):
-			return nil
+			done := make(chan error, 1)
+			go func() { done <- cmd.Wait() }()
+			select {
+			case err := <-done:
+				if err == nil {
+					return nil // handed the window to a browser that runs already
+				}
+				if profileHeld(c, err) {
+					// Its profile is held: wait for it and start this
+					// browser again, never another one (profilewait.go).
+					if try > 0 || !waitProfileFree(c) {
+						return errProfileBusy()
+					}
+					continue
+				}
+				log.Printf("browser failed early: %v, trying the next one", err)
+			case <-time.After(5 * time.Second):
+				return nil
+			}
+			break
 		}
 	}
 	return errors.New("None of the browsers could start. See " + filepath.Join(lay.data, "launcher.log") + ".")

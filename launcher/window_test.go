@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -140,5 +141,28 @@ func TestSeedNoSavingLeavesABrokenFile(t *testing.T) {
 	seedNoSaving(p)
 	if b, _ := os.ReadFile(f); string(b) != "{broken" {
 		t.Fatal(string(b))
+	}
+}
+
+// GATE-BACK: every orOS window is kept awake like the background orOS, so
+// orOS Gate's calls to a window behind others do not time out; the
+// window's own arguments still come after.
+func TestWindowStaysAwakeBehindOthers(t *testing.T) {
+	for _, url := range []string{quickURL, appURL} {
+		args := windowArgs(t.TempDir(), url, []string{"--x-own"})
+		for _, f := range awakeArgs {
+			if !slices.Contains(args, f) {
+				t.Fatalf("%s: %s missing in %v", url, f, args)
+			}
+		}
+		if slices.Index(args, "--x-own") < slices.Index(args, awakeArgs[0]) {
+			t.Fatal("the window's own arguments come after")
+		}
+		host := gateHostArgs("/p", "n")
+		for _, f := range awakeArgs {
+			if !slices.Contains(host, f) {
+				t.Fatal("the background orOS has the same flags:", f)
+			}
+		}
 	}
 }

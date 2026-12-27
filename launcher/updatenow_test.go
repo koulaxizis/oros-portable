@@ -166,12 +166,12 @@ func TestTrayCheckRunsOnceAndServesTheNewOrOS(t *testing.T) {
 	}
 }
 
-func TestCheckForUpdatesWordsInThreeLanguages(t *testing.T) {
+func TestCheckForUpdatesWordsInBothLanguages(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("the language comes from Windows itself")
 	}
 	seen := map[string]bool{}
-	for _, l := range []string{"en_US.UTF-8", "el_GR.UTF-8", "de_DE.UTF-8"} {
+	for _, l := range []string{"en_US.UTF-8", "el_GR.UTF-8"} {
 		t.Setenv("LC_ALL", l)
 		s := checkUpdatesTitle(false)
 		if s == "" || seen[s] || checkUpdatesTitle(true) == s || seen[upToDateText("1")] {

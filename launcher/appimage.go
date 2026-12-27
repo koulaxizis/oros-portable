@@ -64,7 +64,6 @@ X-AppImage-Path=%s
 [Desktop Action quick]
 Name=Add or search
 Name[el]=Προσθήκη ή αναζήτηση
-Name[de]=Hinzufügen oder suchen
 Exec=%s quick
 
 [Desktop Action drive]
