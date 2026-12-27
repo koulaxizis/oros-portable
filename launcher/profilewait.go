@@ -5,6 +5,8 @@ import (
 	"log"
 	"os/exec"
 	"path/filepath"
+	"runtime"
+	"syscall"
 	"time"
 )
 
@@ -50,4 +52,54 @@ func waitProfileFree(c candidate) bool {
 		time.Sleep(step)
 	}
 	return !profileInUse(c.profile)
+}
+
+// EXE-BUSY (2026-12-27): right after the Setup 0.16.0 update the bundled
+// chrome.exe could not be started at all ("The process cannot access the
+// file because it is being used by another process": the installer, an
+// antivirus scan of the new file, or the Gate host starting the same file
+// at that moment held it). The window then moved to Edge on
+// profile-system, the nearly empty orOS of EMPTY-PROFILE again. A browser
+// file that is busy is waited for like a held profile, never swapped for
+// another browser.
+
+// exeBusyErrnos: the start failed because the program file itself is held
+// (Windows ERROR_SHARING_VIOLATION 32 and ERROR_LOCK_VIOLATION 33; on
+// Linux and macOS ETXTBSY, a file still open for writing).
+func exeBusy(err error) bool {
+	if err == nil {
+		return false
+	}
+	var errno syscall.Errno
+	if !errors.As(err, &errno) {
+		return false
+	}
+	if runtime.GOOS == "windows" {
+		return errno == 32 || errno == 33
+	}
+	return errno == syscall.ETXTBSY
+}
+
+// errExeBusy: the browser file stayed busy; no other browser is tried.
+func errExeBusy() error {
+	return errors.New(word(
+		"orOS is still finishing its update. Wait a moment and open it again.",
+		"Το orOS ολοκληρώνει ακόμα την ενημέρωσή του. Περίμενε λίγο και άνοιξέ το ξανά."))
+}
+
+// exeBusyStep: how often a busy browser file is tried again (within
+// profileWaitFor).
+var exeBusyStep = 500 * time.Millisecond
+
+// waitExeBusy: the start of c failed because its file is busy. true: try
+// the same browser again after a short wait; false: it has been busy for
+// longer than profileWaitFor since `since`: give up (errExeBusy).
+func waitExeBusy(c candidate, since time.Time) bool {
+	if time.Since(since) >= profileWaitFor {
+		log.Printf("browser file %s stayed busy for %v", c.path, profileWaitFor)
+		return false
+	}
+	log.Printf("browser file %s is busy: waiting for it, not for another browser", c.path)
+	time.Sleep(exeBusyStep)
+	return true
 }

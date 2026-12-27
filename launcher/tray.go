@@ -525,10 +525,23 @@ func startBrowser(lay layout, url string, extra ...string) error {
 	}
 	for _, c := range list {
 		args := append(append([]string{}, extra...), sysBrowserArgs(lay, c, url)...)
+		var busySince time.Time
 		for try := 0; try < 2; try++ {
 			log.Printf("starting %s (profile %s)", c.path, c.profile)
 			cmd := exec.Command(c.path, windowArgs(c.profile, url, args)...)
 			if err := cmd.Start(); err != nil {
+				if exeBusy(err) {
+					// Its file is held (an update, a scan): wait for it
+					// and start it again, never another browser (EXE-BUSY).
+					if busySince.IsZero() {
+						busySince = time.Now()
+					}
+					if !waitExeBusy(c, busySince) {
+						return errExeBusy()
+					}
+					try--
+					continue
+				}
 				log.Printf("browser: %v, trying the next one", err)
 				break
 			}
