@@ -606,6 +606,7 @@ func launchBrowser(lay layout, url string, extra ...string) error {
 	for _, c := range list {
 		args := append(append([]string{}, extra...), sysBrowserArgs(lay, c, url)...)
 		gpuRetried, lockWaited := false, false
+		var busySince time.Time
 		for try := 0; try < 3; try++ {
 			log.Printf("starting %s (profile %s)", c.path, c.profile)
 			cmd := exec.Command(c.path, windowArgs(c.profile, url, args)...)
@@ -623,6 +624,18 @@ func launchBrowser(lay layout, url string, extra ...string) error {
 				continue
 			}
 			if err != nil && time.Since(start) < 5*time.Second {
+				if exeBusy(err) {
+					// Its file is held (an update, a scan): wait for it
+					// and start it again, never another browser (EXE-BUSY).
+					if busySince.IsZero() {
+						busySince = time.Now()
+					}
+					if !waitExeBusy(c, busySince) {
+						return errExeBusy()
+					}
+					try--
+					continue
+				}
 				if profileHeld(c, err) {
 					// Its profile is held: wait for it and start this
 					// browser again, never another one (profilewait.go).
