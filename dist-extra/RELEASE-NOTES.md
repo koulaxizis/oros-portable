@@ -53,6 +53,8 @@ The installed orOS uses its own private browser (ungoogled-chromium), works offl
 
 **orOS always opens on your own profile:** if orOS was still starting in the background when you opened it, the window could open on another browser's empty profile and look as if Dropbox had never been set up. orOS now waits for its own profile and opens there, or says that orOS is still running in the background.
 
+**AI usage on this computer:** orOS's «AI usage» widget can now show your Claude plan's 5-hour and weekly limits while Claude Code runs on this computer: press **Set up Claude Code** in orOS Settings › Connected services › AI usage (orOS adds its status line only when Claude Code has none, and keeps only those limits). The Claude API ring reads its cost here with an Anthropic Admin key, which stays on this computer and is used only for the cost report.
+
 **Computer games and the battery:** orOS's Game Center lists and starts the games that Steam, Heroic (Epic, GOG, Amazon) and Lutris installed on this computer, and the Computer card in orOS Settings › Device shows the battery's health and charge cycles.
 
 **Offline maps and two languages:** orOS Maps can now download its offline map packs in the installed orOS and on the stick too (the computer fetches them for the page, only from the Protomaps map builds). The tray, notifications and sign-in page speak English and Greek; other languages come from volunteers.
@@ -143,6 +145,8 @@ Also from free package managers: `scoop bucket add oros https://github.com/koula
 **Έλεγχος του orOS…:** ένα νέο στοιχείο στο μενού του εικονιδίου orOS ελέγχει τα αρχεία του orOS, τον τοπικό του διακομιστή, το προφίλ του browser, το orOS στο παρασκήνιο για το Gate, το orOS Drive και το orOS Bridge, και δείχνει τι βρήκε. Όταν κάτι δεν τρέχει, ρωτά μία φορά και απλώς το ξεκινά· δεν σταματά ποτέ τίποτα και δεν αγγίζει τα δεδομένα σου.
 
 **Το orOS ανοίγει πάντα στο δικό σου προφίλ:** αν το orOS ξεκινούσε ακόμη στο παρασκήνιο όταν το άνοιγες, το παράθυρο μπορούσε να ανοίξει στο άδειο προφίλ άλλου browser και να μοιάζει σαν να μην είχε στηθεί ποτέ το Dropbox. Το orOS περιμένει πια το δικό του προφίλ και ανοίγει εκεί, ή λέει ότι το orOS τρέχει ακόμη στο παρασκήνιο.
+
+**Χρήση AI σε αυτόν τον υπολογιστή:** το widget «Χρήση AI» του orOS δείχνει πια τα όρια 5 ωρών και εβδομάδας του πλάνου Claude όσο τρέχει το Claude Code σε αυτόν τον υπολογιστή: πάτησε **Ρύθμιση του Claude Code** στις Ρυθμίσεις του orOS › Συνδεδεμένες υπηρεσίες › Χρήση AI (το orOS βάζει τη γραμμή κατάστασής του μόνο όταν το Claude Code δεν έχει καμία, και κρατά μόνο αυτά τα όρια). Ο δακτύλιος του Claude API διαβάζει εδώ το κόστος του με ένα κλειδί Admin της Anthropic, που μένει σε αυτόν τον υπολογιστή και χρησιμοποιείται μόνο για την αναφορά κόστους.
 
 **Παιχνίδια του υπολογιστή και μπαταρία:** το Game Center του orOS δείχνει και ξεκινά τα παιχνίδια που εγκατέστησαν σε αυτόν τον υπολογιστή το Steam, το Heroic (Epic, GOG, Amazon) και το Lutris, και η κάρτα Υπολογιστής στις Ρυθμίσεις του orOS › Συσκευή δείχνει την υγεία και τους κύκλους φόρτισης της μπαταρίας.
 
