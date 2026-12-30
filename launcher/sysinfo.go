@@ -8,10 +8,18 @@ package main
 // hands it to orOS on the same page, and the person copies or saves it
 // if they want. No serial numbers, no user names, no MAC addresses, no
 // public address (no network request at all).
+//
+// PC-BAT (orOS Soffitta round 2, Chris 2026-12-25): on a laptop also
+// the battery's health (full charge against its design capacity, in %)
+// and its charge cycles, from the battery itself (Linux sysfs, the
+// Windows battery driver). No battery, or one that says neither, sends
+// no "battery" at all.
 
 import (
 	"bufio"
 	"net"
+	"os"
+	"path/filepath"
 	"runtime"
 	"sort"
 	"strconv"
@@ -29,15 +37,21 @@ type sysDisk struct {
 	FreeMB  int64  `json:"freeMB"`
 }
 
+type sysBattery struct {
+	HealthPct int `json:"healthPct,omitempty"`
+	Cycles    int `json:"cycles,omitempty"`
+}
+
 type sysInfo struct {
-	OS      string    `json:"os"`
-	Model   string    `json:"model,omitempty"`
-	CPU     string    `json:"cpu,omitempty"`
-	Cores   int       `json:"cores"`
-	RAMMB   int64     `json:"ramMB,omitempty"`
-	Disks   []sysDisk `json:"disks"`
-	IPs     []string  `json:"ips"`
-	UptimeS int64     `json:"uptimeS,omitempty"`
+	OS      string      `json:"os"`
+	Model   string      `json:"model,omitempty"`
+	CPU     string      `json:"cpu,omitempty"`
+	Cores   int         `json:"cores"`
+	RAMMB   int64       `json:"ramMB,omitempty"`
+	Disks   []sysDisk   `json:"disks"`
+	IPs     []string    `json:"ips"`
+	UptimeS int64       `json:"uptimeS,omitempty"`
+	Battery *sysBattery `json:"battery,omitempty"`
 }
 
 // sysInfoReply gathers and tidies the answer.
@@ -81,7 +95,79 @@ func tidySysInfo(si sysInfo) sysInfo {
 	if si.UptimeS < 0 {
 		si.UptimeS = 0
 	}
+	si.Battery = tidyBattery(si.Battery)
 	return si
+}
+
+// tidyBattery drops values a battery cannot mean: health above 150 %
+// (a wrong design capacity) and cycle counts past 100 000. Nothing left
+// means no battery row.
+func tidyBattery(b *sysBattery) *sysBattery {
+	if b == nil {
+		return nil
+	}
+	c := *b
+	if c.HealthPct <= 0 || c.HealthPct > 150 {
+		c.HealthPct = 0
+	}
+	if c.Cycles <= 0 || c.Cycles > 100000 {
+		c.Cycles = 0
+	}
+	if c.HealthPct == 0 && c.Cycles == 0 {
+		return nil
+	}
+	return &c
+}
+
+// batteryHealth: full against design capacity, rounded to a whole %.
+func batteryHealth(full, design int64) int {
+	if full <= 0 || design <= 0 {
+		return 0
+	}
+	return int((full*100 + design/2) / design)
+}
+
+// linuxBattery reads the first system battery under root
+// (/sys/class/power_supply): energy_full and energy_full_design (µWh),
+// else charge_full and charge_full_design (µAh), and cycle_count. A
+// battery of a mouse or a headset (scope Device) is not the laptop's.
+func linuxBattery(root string) *sysBattery {
+	ents, err := os.ReadDir(root)
+	if err != nil {
+		return nil
+	}
+	num := func(dir, name string) int64 {
+		b, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil || len(b) > 64 {
+			return 0
+		}
+		n, err := strconv.ParseInt(strings.TrimSpace(string(b)), 10, 64)
+		if err != nil || n < 0 {
+			return 0
+		}
+		return n
+	}
+	word := func(dir, name string) string {
+		b, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil || len(b) > 64 {
+			return ""
+		}
+		return strings.TrimSpace(string(b))
+	}
+	for _, e := range ents {
+		dir := filepath.Join(root, e.Name())
+		if word(dir, "type") != "Battery" || word(dir, "scope") == "Device" {
+			continue
+		}
+		h := batteryHealth(num(dir, "energy_full"), num(dir, "energy_full_design"))
+		if h == 0 {
+			h = batteryHealth(num(dir, "charge_full"), num(dir, "charge_full_design"))
+		}
+		if b := tidyBattery(&sysBattery{HealthPct: h, Cycles: int(num(dir, "cycle_count"))}); b != nil {
+			return b
+		}
+	}
+	return nil
 }
 
 // cleanText: one line, no control characters, collapsed spaces, short.

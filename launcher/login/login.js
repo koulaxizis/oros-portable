@@ -38,22 +38,6 @@
       sealing: "Κρυπτογράφηση των αρχείων σας…", unsealing: "Άνοιγμα των κρυπτογραφημένων αρχείων σας…", unsealingOff: "Απενεργοποίηση της κρυπτογράφησης…",
       longNote: "Μπορεί να πάρει μερικά λεπτά. Μην κλείσετε τον υπολογιστή.", vaultFail: "Δεν ήταν δυνατό να ανοίξουν τα κρυπτογραφημένα αρχεία σας.",
     },
-    de: {
-      who: "Wer benutzt orOS?", password: "Passwort oder PIN", show: "Anzeigen", hide: "Verbergen", signIn: "Anmelden",
-      back: "Anderer Benutzer", forgot: "Passwort vergessen?", guest: "Gast", guestNote: "Nichts wird behalten",
-      owner: "Besitzer", wrong: "Falsches Passwort.", wait: "Zu viele Versuche. Versuche es in {s} s erneut.",
-      busy: "Gerade benutzt jemand anderes orOS auf diesem Computer.", error: "Etwas ist schiefgegangen. Versuche es erneut.",
-      recTitle: "Neues Passwort festlegen", recHelp: "Gib den Wiederherstellungscode ein, den du dir notiert hast, als das Passwort des Besitzers festgelegt wurde. Er setzt ein neues Passwort; deine Daten bleiben, wie sie sind.",
-      recCode: "Wiederherstellungscode", recPw: "Neues Passwort oder PIN", recPw2: "Noch einmal", recGo: "Neues Passwort festlegen",
-      recBack: "Zurück", recWrong: "Dieser Wiederherstellungscode stimmt nicht.", pwShort: "Verwende eine PIN mit 4 bis 12 Ziffern oder mindestens 6 Zeichen.",
-      pwDiffer: "Die beiden Passwörter sind verschieden.", codeTitle: "Dein neuer Wiederherstellungscode",
-      codeHelp: "Schreib ihn auf und bewahre ihn sicher auf. Nur mit ihm kommst du wieder hinein, wenn das Passwort des Besitzers vergessen ist. Der alte Code gilt nicht mehr.",
-      codeOk: "Ich habe ihn notiert", opening: "orOS wird geöffnet…", close: "Schließen", none: "Hier gibt es noch keine Benutzer.",
-      recHelpVault: "Deine Dateien sind verschlüsselt. Gib den Wiederherstellungscode ein, den du beim Einschalten der Verschlüsselung bekommen hast. Er setzt ein neues Passwort; deine Dateien bleiben, wie sie sind.",
-      codeHelpVault: "Schreib ihn auf und bewahre ihn sicher auf. Deine Dateien sind verschlüsselt: Ohne dein Passwort oder diesen Code kann sie niemand öffnen, auch nicht der Besitzer. Der alte Code gilt nicht mehr.",
-      sealing: "Deine Dateien werden verschlüsselt…", unsealing: "Deine verschlüsselten Dateien werden geöffnet…", unsealingOff: "Verschlüsselung wird ausgeschaltet…",
-      longNote: "Das kann einige Minuten dauern. Lass den Computer eingeschaltet.", vaultFail: "Deine verschlüsselten Dateien konnten nicht geöffnet werden.",
-    },
   };
 
   const $ = (id) => document.getElementById(id);
@@ -120,7 +104,7 @@
 
   function tick() {
     const d = new Date();
-    const loc = { en: "en-GB", el: "el-GR", de: "de-DE" }[lang] || "en-GB";
+    const loc = { en: "en-GB", el: "el-GR" }[lang] || "en-GB";
     $("clock").textContent = d.toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
     $("date").textContent = d.toLocaleDateString(loc, { weekday: "long", day: "numeric", month: "long" });
   }

@@ -131,7 +131,7 @@ func (d *dbusNotifier) show(title, body string, click func()) error {
 	if err != nil {
 		return err
 	}
-	open := word("Open", "Άνοιγμα", "Öffnen")
+	open := word("Open", "Άνοιγμα")
 	hints := map[string]dbus.Variant{
 		"desktop-entry": dbus.MakeVariant("oros"),
 		"urgency":       dbus.MakeVariant(byte(1)),

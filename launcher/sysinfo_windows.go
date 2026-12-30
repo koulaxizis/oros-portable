@@ -21,6 +21,7 @@ func gatherSysInfo() sysInfo {
 		si.UptimeS = int64(ms / 1000)
 	}
 	si.Disks = windowsDrives()
+	si.Battery = windowsBattery()
 	return si
 }
 

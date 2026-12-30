@@ -12,6 +12,7 @@
 //	oros-portable remove-menu  remove the menu entry an AppImage added
 //	oros-portable tray      installed copies: the tray icon (tray.go)
 //	oros-portable quick     the small "Add or search" window (tray.go)
+//	oros-portable statusline  Claude Code's status line; keeps its limits for orOS (aiusage.go)
 package main
 
 import (
@@ -48,6 +49,10 @@ var version = "0.1.0"
 var appTitle = "orOS Portable"
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "statusline" {
+		// Claude Code's status line (aiusage.go): no window, no log, at once.
+		os.Exit(statuslineMain(os.Stdin, os.Stdout, time.Now()))
+	}
 	root, err := rootDir()
 	if err != nil {
 		fail("Cannot find the orOS Portable folder: " + err.Error())
@@ -411,6 +416,22 @@ func newDirHandler(dir func() string) http.Handler {
 			streamHub.ServeHTTP(w, r) // station streams, readable for orOS (stream.go)
 			return
 		}
+		if r.URL.Path == linksPCPath {
+			serveLinksPC(w, r) // the Claude API's cost with an Admin key (aiusage.go)
+			return
+		}
+		if r.URL.Path == aiClaudePath || r.URL.Path == aiClaudeSetup {
+			serveAIClaude(w, r) // the Claude plan's limits from Claude Code (aiusage.go)
+			return
+		}
+		if r.URL.Path == mapTilesPath {
+			mapTilesHub.ServeHTTP(w, r) // offline map packs, readable for orOS (maptiles.go)
+			return
+		}
+		if r.URL.Path == gamesPath {
+			gamesHub.ServeHTTP(w, r) // the computer's games, for the Game Center (games.go)
+			return
+		}
 		if r.URL.Path == gateBeatPath {
 			gateBeats.ServeHTTP(w, r) // the Gate's link, for the tray (gatebeat.go)
 			return
@@ -450,6 +471,8 @@ func newDirHandler(dir func() string) http.Handler {
 			mailAPI.setCookie(w)
 			streamHub.setCookie(w)
 			packsAPI.setCookie(w)
+			mapTilesHub.setCookie(w)
+			gamesHub.setCookie(w)
 		}
 		http.FileServer(http.Dir(dir())).ServeHTTP(w, r)
 	})
@@ -601,19 +624,46 @@ func launchBrowser(lay layout, url string, extra ...string) error {
 	}
 	for _, c := range list {
 		args := append(append([]string{}, extra...), sysBrowserArgs(lay, c, url)...)
-		for try := 0; try < 2; try++ {
+		gpuRetried, lockWaited := false, false
+		var busySince time.Time
+		for try := 0; try < 3; try++ {
 			log.Printf("starting %s (profile %s)", c.path, c.profile)
 			cmd := exec.Command(c.path, windowArgs(c.profile, url, args)...)
 			start := time.Now()
-			gaveUp, err := runWatched(lay, c, url, cmd, try == 0)
+			gaveUp, err := runWatched(lay, c, url, cmd, !gpuRetried)
 			if gaveUp {
+				if gpuRetried {
+					return nil
+				}
 				// No sign of life from orOS: start again once, without the
 				// GPU (the usual cause of a white window).
+				gpuRetried = true
 				waitProfileClosed(c.profile)
 				args = append(args, "--disable-gpu")
 				continue
 			}
 			if err != nil && time.Since(start) < 5*time.Second {
+				if exeBusy(err) {
+					// Its file is held (an update, a scan): wait for it
+					// and start it again, never another browser (EXE-BUSY).
+					if busySince.IsZero() {
+						busySince = time.Now()
+					}
+					if !waitExeBusy(c, busySince) {
+						return errExeBusy()
+					}
+					try--
+					continue
+				}
+				if profileHeld(c, err) {
+					// Its profile is held: wait for it and start this
+					// browser again, never another one (profilewait.go).
+					if lockWaited || !waitProfileFree(c) {
+						return errProfileBusy()
+					}
+					lockWaited = true
+					continue
+				}
 				log.Printf("browser failed early: %v, trying the next one", err)
 				break
 			}

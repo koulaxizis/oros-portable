@@ -21,9 +21,9 @@ func (t *trayApp) driveMenu() {
 		return
 	}
 	m := systray.AddMenuItem("orOS Drive", "")
-	syncNow := m.AddSubMenuItem(word("Sync now", "Συγχρονισμός τώρα", "Jetzt synchronisieren"), "")
-	pause := m.AddSubMenuItem(word("Pause", "Παύση", "Pausieren"), "")
-	settings := m.AddSubMenuItem(word("Settings", "Ρυθμίσεις", "Einstellungen"), "")
+	syncNow := m.AddSubMenuItem(word("Sync now", "Συγχρονισμός τώρα"), "")
+	pause := m.AddSubMenuItem(word("Pause", "Παύση"), "")
+	settings := m.AddSubMenuItem(word("Settings", "Ρυθμίσεις"), "")
 	var mu sync.Mutex
 	var cur driveSummary
 	var curErr error = errDriveOff
@@ -34,7 +34,7 @@ func (t *trayApp) driveMenu() {
 		cur, curErr = driveStatus()
 		title := "orOS Drive: " + driveText(cur, curErr)
 		if curErr == nil && cur.Update != "" {
-			title += word(" (new: ", " (νέα: ", " (neu: ") + cur.Update + ")"
+			title += word(" (new: ", " (νέα: ") + cur.Update + ")"
 		}
 		m.SetTitle(title)
 		if curErr != nil || !cur.SignedIn || !cur.Unlocked {
@@ -45,9 +45,9 @@ func (t *trayApp) driveMenu() {
 			pause.Enable()
 		}
 		if curErr == nil && cur.Paused {
-			pause.SetTitle(word("Resume", "Συνέχεια", "Fortsetzen"))
+			pause.SetTitle(word("Resume", "Συνέχεια"))
 		} else {
-			pause.SetTitle(word("Pause", "Παύση", "Pausieren"))
+			pause.SetTitle(word("Pause", "Παύση"))
 		}
 	}
 	refresh()
@@ -113,7 +113,7 @@ func (t *trayApp) bridgeMenu() {
 	state.Disable()
 	code := m.AddSubMenuItem("", "")
 	code.Disable()
-	studio := m.AddSubMenuItem(word("Open Studio", "Άνοιγμα του Studio", "Studio öffnen"), "")
+	studio := m.AddSubMenuItem(word("Open Studio", "Άνοιγμα του Studio"), "")
 	refresh := func() {
 		up := bridgeAnswers()
 		title, line := bridgeLines(up, bridgeCode(t.lay))
@@ -138,16 +138,15 @@ func (t *trayApp) bridgeMenu() {
 // bridgeLines: the menu title and the pairing line for the bridge's state.
 func bridgeLines(up bool, code string) (title, line string) {
 	if !up {
-		return "orOS Bridge: " + word("Not running", "Δεν τρέχει", "Läuft nicht"),
-			word("Quit orOS and open it again to start it", "Κλείσε το orOS από εδώ και άνοιξέ το ξανά για να ξεκινήσει", "orOS beenden und neu öffnen, um sie zu starten")
+		return "orOS Bridge: " + word("Not running", "Δεν τρέχει"),
+			word("Quit orOS and open it again to start it", "Κλείσε το orOS από εδώ και άνοιξέ το ξανά για να ξεκινήσει")
 	}
-	title = "orOS Bridge: " + word("ready for Studio", "έτοιμο για το Studio", "bereit für Studio")
+	title = "orOS Bridge: " + word("ready for Studio", "έτοιμο για το Studio")
 	if code != "" {
-		return title, word("Pairing code: ", "Κωδικός σύνδεσης: ", "Kopplungscode: ") + code
+		return title, word("Pairing code: ", "Κωδικός σύνδεσης: ") + code
 	}
 	return title, word("The pairing code shows here when Studio connects",
-		"Ο κωδικός σύνδεσης εμφανίζεται εδώ όταν συνδεθεί το Studio",
-		"Der Kopplungscode erscheint hier, wenn Studio sich verbindet")
+		"Ο κωδικός σύνδεσης εμφανίζεται εδώ όταν συνδεθεί το Studio")
 }
 
 // mediaMenu: what plays in orOS (media.go), shown only while something
@@ -156,9 +155,9 @@ func bridgeLines(up bool, code string) (title, line string) {
 func (t *trayApp) mediaMenu() {
 	m := systray.AddMenuItem("", "")
 	toggle := m.AddSubMenuItem("", "")
-	prev := m.AddSubMenuItem(word("Previous", "Προηγούμενο", "Zurück"), "")
-	next := m.AddSubMenuItem(word("Next", "Επόμενο", "Weiter"), "")
-	stop := m.AddSubMenuItem(word("Stop", "Διακοπή", "Stopp"), "")
+	prev := m.AddSubMenuItem(word("Previous", "Προηγούμενο"), "")
+	next := m.AddSubMenuItem(word("Next", "Επόμενο"), "")
+	stop := m.AddSubMenuItem(word("Stop", "Διακοπή"), "")
 	open := m.AddSubMenuItem("", "")
 	var mu sync.Mutex
 	app := ""
@@ -174,9 +173,9 @@ func (t *trayApp) mediaMenu() {
 		app = s.App
 		m.SetTitle(mediaTitle(s))
 		if s.Playing {
-			toggle.SetTitle(word("Pause", "Παύση", "Pause"))
+			toggle.SetTitle(word("Pause", "Παύση"))
 		} else {
-			toggle.SetTitle(word("Play", "Αναπαραγωγή", "Abspielen"))
+			toggle.SetTitle(word("Play", "Αναπαραγωγή"))
 		}
 		for _, x := range []struct {
 			it *systray.MenuItem
@@ -232,20 +231,20 @@ func mediaTitle(s mediaState) string {
 	}
 	line = clipText(line, 60)
 	if s.Playing {
-		return word("Now playing: ", "Παίζει τώρα: ", "Läuft gerade: ") + line
+		return word("Now playing: ", "Παίζει τώρα: ") + line
 	}
-	return word("Paused: ", "Σε παύση: ", "Pausiert: ") + line
+	return word("Paused: ", "Σε παύση: ") + line
 }
 
 // mediaOpenTitle: "Open Music" etc. (Radio and Podcasts are tabs of Music).
 func mediaOpenTitle(app string) string {
 	switch app {
 	case "radio":
-		return word("Open Radio", "Άνοιγμα Ραδιοφώνου", "Radio öffnen")
+		return word("Open Radio", "Άνοιγμα Ραδιοφώνου")
 	case "podcasts":
-		return word("Open Podcasts", "Άνοιγμα Podcasts", "Podcasts öffnen")
+		return word("Open Podcasts", "Άνοιγμα Podcasts")
 	}
-	return word("Open Music", "Άνοιγμα Μουσικής", "Musik öffnen")
+	return word("Open Music", "Άνοιγμα Μουσικής")
 }
 
 // gateMenu: a line at the top of the menu while Claude cannot reach this
@@ -253,7 +252,7 @@ func mediaOpenTitle(app string) string {
 func (t *trayApp) gateMenu() {
 	m := systray.AddMenuItem("", "")
 	m.Hide()
-	tip := word("orOS: add or search", "orOS: προσθήκη ή αναζήτηση", "orOS: hinzufügen oder suchen")
+	tip := word("orOS: add or search", "orOS: προσθήκη ή αναζήτηση")
 	var mu sync.Mutex
 	shown := false
 	refresh := func() {
